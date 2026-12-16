@@ -497,15 +497,16 @@ public class OrderManager {
     //----------------------------------------------------receive an order---------------------------------------------------------------//
     /**
      * Handles arrival of a supply order:
+     *  – only an order that has arrived at the branch can be received
      *  – flips status to RECEIVED
      *  – for each OrderLine, creates `qty` Item instances with the given expiry
      *  – returns a Map from productID to List<newly created itemIDs>
      */
 
 
-    public Map<Integer, List<Integer>> receivedOrder(int orderId, List<LocalDate> expiryDates) {
+    public Map<Integer, List<Integer>> receivedOrder(int orderId, List<LocalDate> expiryDates, int branchId) {
         SupplyOrder order = supplyOrderRepository.findById(orderId).orElse(null);
-        if (order == null || order.getOrderStatus() != SupplyOrderStatus.Ordered) {
+        if (order == null || order.getOrderStatus() != SupplyOrderStatus.Ordered || !isSupplyOrderArrived(branchId, orderId)) {
             return Collections.emptyMap();
         }
 
@@ -543,7 +544,7 @@ public class OrderManager {
     public boolean isSupplyOrderArrived(int branchId, int orderId) {
         DeliveryRequest req = deliveryRequestRepository.getSpecificDeliveryRequest(branchId, orderId);
         if (req == null) return false;
-        return "SENT".equalsIgnoreCase(req.getStatus());
+        return "ARRIVED".equalsIgnoreCase(req.getStatus());
     }
 
 

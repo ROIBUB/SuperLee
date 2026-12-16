@@ -34,7 +34,8 @@ public class UserMenu {
                     "5. Send drivers requirements to HR based on weekly weight estimates\n" +
                     "6. Delay all un assigned orders to next supply day\n" +
                     "7. Add a new truck\n" +
-                    "8. Exit DriverManager menu");
+                    "8. Report delivery arrival at a branch\n" +
+                    "9. Exit DriverManager menu");
 
             switch (choice) {
                 case 1 ->
@@ -55,7 +56,9 @@ public class UserMenu {
                 case 7 -> {
                     new SystemOperationsMenu().addNewTruck();
                 }
-                case 8 -> exit = true;
+                case 8 ->
+                        new DeliveryMenu(deliveryService, truckService,branchService).reportArrival();
+                case 9 -> exit = true;
                 default -> System.out.println("Invalid choice. Try again.");
             }
         }

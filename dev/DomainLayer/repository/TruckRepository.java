@@ -34,12 +34,9 @@ public class TruckRepository {
             }
         }
         TruckDTO dto = truckDAO.findByLicensePlate(licensePlate);
-        System.out.println("[DEBUG] DTO: " + dto);
         if (dto == null) return null;
 
         Truck truck = Truck.fromDTO(dto);
-        System.out.println("[DEBUG] built Truck: " + truck);
-
         trucks.add(truck);
         return truck;
     }

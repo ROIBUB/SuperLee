@@ -14,6 +14,7 @@ public record DeliveryDTO (
     String sourceAddress,
     int branchId,
     String status,
-    double totalWeight
+    double totalWeight,
+    int shiftId
 ) {}
 

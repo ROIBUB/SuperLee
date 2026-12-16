@@ -1037,7 +1037,12 @@ public class InventoryMainMenu {
 
         // report arrival and get back the map
         Map<Integer,List<Integer>> result =
-                orderSvc.reportSupplyArrivalWithItems(id, expiries);
+                orderSvc.reportSupplyArrivalWithItems(id, expiries, branchId);
+
+        if (result.isEmpty()) {
+            System.out.println("The order was not received. It may have been received already.");
+            return;
+        }
 
         // display:
         System.out.println("Created items:");

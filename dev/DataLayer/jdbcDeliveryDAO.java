@@ -3,7 +3,6 @@ package DataLayer;
 import DTO.DeliveryDTO;
 
 import java.sql.*;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,8 +13,8 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
         String sql = """
         INSERT INTO deliveries.deliveries
         (delivery_day, delivery_date, departure_time, arrival_time, truck_license,
-         driver_id, source_address, branch_id, status, total_weight)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         driver_id, source_address, branch_id, status, total_weight, shift_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         RETURNING id
     """;
         try (Connection conn = DatabaseConnector.getConnection();
@@ -60,6 +59,11 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
             ps.setString(9, delivery.status());
             ps.setDouble(10, delivery.totalWeight());
 
+            if (delivery.shiftId() != -1)
+                ps.setInt(11, delivery.shiftId());
+            else
+                ps.setNull(11, Types.INTEGER);
+
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return rs.getInt(1);
@@ -81,25 +85,7 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    Date sqlDate = rs.getDate("delivery_date");
-                    LocalDate deliveryDate = (sqlDate != null) ? sqlDate.toLocalDate() : null;
-
-                    Time dep = rs.getTime("departure_time");
-                    Time arr = rs.getTime("arrival_time");
-
-                    return new DeliveryDTO(
-                            rs.getInt("id"),
-                            deliveryDate,
-                            rs.getInt("delivery_day"),
-                            (dep != null) ? dep.toLocalTime() : null,
-                            (arr != null) ? arr.toLocalTime() : null,
-                            rs.getString("truck_license"),
-                            rs.getString("driver_id"),
-                            rs.getString("source_address"),
-                            rs.getInt("branch_id"),
-                            rs.getString("status"),
-                            rs.getDouble("total_weight")
-                    );
+                    return mapRow(rs);
                 }
                 return null;
             }
@@ -109,6 +95,29 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
     }
 
 
+    private DeliveryDTO mapRow(ResultSet rs) throws SQLException {
+        Date sqlDate = rs.getDate("delivery_date");
+        Time dep = rs.getTime("departure_time");
+        Time arr = rs.getTime("arrival_time");
+        Integer branchId = (Integer) rs.getObject("branch_id");
+        Integer shiftId = (Integer) rs.getObject("shift_id");
+
+        return new DeliveryDTO(
+                rs.getInt("id"),
+                (sqlDate != null) ? sqlDate.toLocalDate() : null,
+                rs.getInt("delivery_day"),
+                (dep != null) ? dep.toLocalTime() : null,
+                (arr != null) ? arr.toLocalTime() : null,
+                rs.getString("truck_license"),
+                rs.getString("driver_id"),
+                rs.getString("source_address"),
+                (branchId != null) ? branchId : -1,
+                rs.getString("status"),
+                rs.getDouble("total_weight"),
+                (shiftId != null) ? shiftId : -1
+        );
+    }
+
     @Override
     public List<DeliveryDTO> getAllDeliveries() throws SQLException {
         String sql = "SELECT * FROM deliveries.deliveries ORDER BY id";
@@ -117,25 +126,7 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                Date sqlDate = rs.getDate("delivery_date");
-                LocalDate deliveryDate = (sqlDate != null) ? sqlDate.toLocalDate() : null;
-
-                Time dep = rs.getTime("departure_time");
-                Time arr = rs.getTime("arrival_time");
-
-                deliveries.add(new DeliveryDTO(
-                        rs.getInt("id"),
-                        deliveryDate,
-                        rs.getInt("delivery_day"),
-                        (dep != null) ? dep.toLocalTime() : null,
-                        (arr != null) ? arr.toLocalTime() : null,
-                        rs.getString("truck_license"),
-                        rs.getString("driver_id"),
-                        rs.getString("source_address"),
-                        rs.getInt("branch_id"),
-                        rs.getString("status"),
-                        rs.getDouble("total_weight")
-                ));
+                deliveries.add(mapRow(rs));
             }
             return deliveries;
         } catch (SQLException e) {
@@ -161,7 +152,7 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
         String sql = """
         UPDATE deliveries.deliveries SET
         delivery_day = ?, delivery_date = ?, departure_time = ?, arrival_time = ?,
-        truck_license = ?, driver_id = ?, source_address = ?, status = ?, total_weight = ?, branch_id = ?
+        truck_license = ?, driver_id = ?, source_address = ?, status = ?, total_weight = ?, branch_id = ?, shift_id = ?
         WHERE id = ?
     """;
         try (Connection conn = DatabaseConnector.getConnection();
@@ -206,7 +197,12 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
             else
                 ps.setNull(10, Types.INTEGER);
 
-            ps.setInt(11, delivery.id());
+            if (delivery.shiftId() != -1)
+                ps.setInt(11, delivery.shiftId());
+            else
+                ps.setNull(11, Types.INTEGER);
+
+            ps.setInt(12, delivery.id());
 
             int updated = ps.executeUpdate();
             if (updated == 0) {

@@ -76,7 +76,7 @@ public class OrderService {
     public boolean SupplyOrderIdExist(int OrderID){
         return orderManager.findSupplyOrderById(OrderID) != null;
     }
-    public Map<Integer,List<Integer>> reportSupplyArrivalWithItems(int OrderId,List<LocalDate> expiries){return orderManager.receivedOrder(OrderId,expiries);}
+    public Map<Integer,List<Integer>> reportSupplyArrivalWithItems(int OrderId,List<LocalDate> expiries,int branchId){return orderManager.receivedOrder(OrderId,expiries,branchId);}
     public String getPeriodicOrderDetails(int OrderID) {
         return orderManager.showPeriodicOrderByID(OrderID);
     }

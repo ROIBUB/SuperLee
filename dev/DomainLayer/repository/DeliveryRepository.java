@@ -200,7 +200,8 @@ public class DeliveryRepository {
                 d.getSourceAdress() != null ? d.getSourceAdress() : null,
                 d.getSource(),
                 d.getStatus() != null ? d.getStatus().toString() : null,
-                d.getTotalWeight()
+                d.getTotalWeight(),
+                d.getShiftID()
         );
     }
 
@@ -209,6 +210,8 @@ public class DeliveryRepository {
         Delivery delivery = new Delivery();
         delivery.setDeliveryID(dto.id());
         delivery.setDeliveryDay(dto.deliveryDay());
+        delivery.setDeliveryDate(dto.deliveryDate());
+        delivery.setShiftID(dto.shiftId());
 
         delivery.setDepartureTime(dto.departureTime());
         delivery.setArrivalTime(dto.arrivalTime());
@@ -218,7 +221,7 @@ public class DeliveryRepository {
         delivery.setSource(dto.branchId());
         delivery.setSourceAdress(dto.sourceAddress());
         delivery.setStatus(DeliveryStatus.valueOf(dto.status()));
-//        delivery.setTotalWeight(dto.totalWeight());
+        delivery.getOrdersReports().addAll(getOrderReportsForDelivery(dto.id()));
 
         return delivery;
     }
@@ -242,9 +245,9 @@ public class DeliveryRepository {
 
 
     private DeliveryReport fromReportDTO(DeliveryReportDTO dto) throws SQLException {
-        Delivery delivery = new Delivery();
-        delivery.setDeliveryID(dto.deliveryId());
+        Delivery delivery = getDelivery(dto.deliveryId());
         DeliveryReport report = new DeliveryReport(delivery);
+        report.getOrderReports().addAll(delivery.getOrdersReports());
         report.setSource(dto.sourceAddress());
         report.setSourceId(dto.sourceId());
         report.setTimeStamp(LocalDateTime.parse(dto.timeStamp()));

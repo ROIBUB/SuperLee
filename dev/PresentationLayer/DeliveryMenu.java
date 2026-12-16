@@ -337,8 +337,21 @@ public class DeliveryMenu {
         Status status = deliveryService.completeDelivery(deliveryId);
         if (status == Status.success) {
             System.out.println("Delivery has been completed");
+        } else if (status == Status.ordersNotArrived) {
+            System.out.println("Some orders have not arrived yet. Report their arrival first.");
         } else {
             System.out.println("Could not complete delivery");
+        }
+    }
+
+    public void reportArrival() throws Exception {
+        int deliveryId = InputValidator.validateIntInput("Enter delivery Id: ");
+        int branchId = InputValidator.validateIntInput("Enter the branch the delivery has arrived at: ");
+        Status status = deliveryService.reportArrival(deliveryId, branchId);
+        switch (status) {
+            case success -> System.out.println("Arrival reported. The branch can now receive its orders.");
+            case noOrders -> System.out.println("This delivery has no orders on the way to branch " + branchId);
+            default -> System.out.println("Only a dispatched delivery can arrive");
         }
     }
 

@@ -68,6 +68,7 @@ public class DeliveryManager {
     public Delivery createNewDelivery() throws Exception {
         Delivery delivery = new Delivery();
         DeliveryReport deliveryReport = new DeliveryReport(delivery);
+        delivery.setDeliveryDate(LocalDate.now());
         delivery.setShiftID(getShiftOfToday());
 
         deliveryRepository.saveDelivery(delivery);
@@ -483,6 +484,37 @@ public class DeliveryManager {
         return Status.success;
     }
 
+    public Status canReportArrival(int deliveryId, int branchId) throws Exception {
+        Delivery delivery = getDeliveryById(deliveryId);
+        if (delivery == null || delivery.getStatus() != DeliveryStatus.inProgress) {
+            return Status.failure;
+        }
+        for (OrderReport order : delivery.getOrdersReports()) {
+            if (order.getBranchId() == branchId && !hasArrived(order)) {
+                return Status.success;
+            }
+        }
+        return Status.noOrders;
+    }
+
+    /** The truck has reached the branch, so the branch can now receive its orders. */
+    public Status reportArrival(int deliveryId, int branchId) throws Exception {
+        Delivery delivery = getDeliveryById(deliveryId);
+        for (OrderReport order : delivery.getOrdersReports()) {
+            if (order.getBranchId() == branchId) {
+                deliveryRequestRepository.updateOrderStatus(branchId, order.getOrderId(), "ARRIVED");
+            }
+        }
+        delivery.setArrivalTime(LocalTime.now());
+        deliveryRepository.updateDelivery(delivery);
+        return Status.success;
+    }
+
+    private boolean hasArrived(OrderReport order) {
+        DeliveryRequest request = deliveryRequestRepository.getSpecificDeliveryRequest(order.getBranchId(), order.getOrderId());
+        return request != null && request.getStatus().equalsIgnoreCase("ARRIVED");
+    }
+
     public Status canCompleteDelivery(int deliveryId) throws Exception {
         Delivery delivery = getDeliveryById(deliveryId);
         if (delivery == null) {
@@ -490,6 +522,11 @@ public class DeliveryManager {
         }
         if (delivery.getStatus() != DeliveryStatus.inProgress) {
             throw new DeliveryException("Delivery is not in-progress");
+        }
+        for (OrderReport order : delivery.getOrdersReports()) {
+            if (!hasArrived(order)) {
+                return Status.ordersNotArrived;
+            }
         }
         return Status.success;
     }

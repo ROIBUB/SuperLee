@@ -79,6 +79,13 @@ public class DeliveryService {
         }
 
     }
+    public Status reportArrival(int deliveryId, int branchId) throws Exception {
+        Status status = deliveryManager.canReportArrival(deliveryId, branchId);
+        if (status != Status.success) {
+            return status;
+        }
+        return deliveryManager.reportArrival(deliveryId, branchId);
+    }
     public Status multipleShipmentAreas(int deliveryId) throws Exception {
         return deliveryManager.multipleShipmentAreas(deliveryId);
     }
