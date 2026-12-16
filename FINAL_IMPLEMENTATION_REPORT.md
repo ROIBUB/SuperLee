@@ -1,5 +1,8 @@
 # Final implementation report
 
+This report describes the modernization. Later work, current test results and open items are in
+[PORTFOLIO_READINESS_REPORT.md](PORTFOLIO_READINESS_REPORT.md), which supersedes the figures below.
+
 SuperLee – Retail Management System. Written on 2026-12-16.
 
 ## 1. Phases
@@ -80,8 +83,7 @@ offers no second receipt.
 
 ## 9. Screenshots
 
-In [docs/screenshots](docs/screenshots): sign in, dashboard (light and dark), schedule, products,
-delivery wizard, deliveries, phone.
+See [docs/screenshots](docs/screenshots).
 
 ## 10. Commits
 

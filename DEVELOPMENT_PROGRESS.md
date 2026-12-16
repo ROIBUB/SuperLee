@@ -75,7 +75,7 @@ Interview and resume documents are private and live outside the repository (`../
 - [x] 18 README steps verified in isolation, compose, health, migrations new and upgrade, persistence, PowerShell, `.env` without Docker
 
 ## Round 3 - portfolio and publication
-- [ ] 19 Repository tidy  - [ ] 20 README (18 sections, Mermaid)  - [ ] 21 14 screenshots
-- [ ] 22 docs/GITHUB_PUBLICATION_GUIDE.md  - [ ] 23 docs/DEPLOYMENT_GUIDE.md and config files
-- [ ] 24 private INTERVIEW_PREPARATION.md (Hebrew)  - [ ] 25 private resume bullets (5 targets x 3)
-- [ ] 28 PORTFOLIO_READINESS_REPORT.md and Hebrew summary (13 items)
+- [x] 19 Repository tidy  - [x] 20 README (18 sections, Mermaid)  - [x] 21 14 screenshots
+- [x] 22 docs/GITHUB_PUBLICATION_GUIDE.md  - [x] 23 docs/DEPLOYMENT_GUIDE.md and config files
+- [x] 24 private INTERVIEW_PREPARATION.md (Hebrew)  - [x] 25 private resume bullets (5 targets x 3)
+- [x] 28 PORTFOLIO_READINESS_REPORT.md and Hebrew summary (13 items)

@@ -3238,6 +3238,20 @@
         ],
         "summary": "Key figures of the current user. Sections without permission are null",
         "operationId": "load",
+        "parameters": [
+          {
+            "name": "trendDays",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 14,
+              "maximum": 90,
+              "minimum": 7
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -5340,6 +5354,9 @@
           },
           "unread": {
             "type": "boolean"
+          },
+          "branchCity": {
+            "type": "string"
           }
         }
       },

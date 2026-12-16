@@ -1,0 +1,48 @@
+# A public server: TLS in front of the application. Needs SITE_DOMAIN in .env, a DNS record for it,
+# and open ports 80 and 443. Run from the repository root:
+#   docker compose -f compose.yaml -f deploy/server/compose.server.yaml up --build --wait -d
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  db:
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    logging: *logging
+
+  web:
+    logging: *logging
+    environment:
+      TRUSTED_PROXY: 172.29.58.10/32
+
+  tls:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      default:
+        ipv4_address: 172.29.58.10
+
+volumes:
+  caddy-data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.58.0/24
+          ip_range: 172.29.58.128/25

@@ -1,0 +1,4 @@
+# Gets and renews a public certificate for the domain on its own
+{$SITE_DOMAIN} {
+	reverse_proxy web:8080
+}

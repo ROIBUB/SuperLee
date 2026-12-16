@@ -245,7 +245,13 @@
                 "v1",
                 "dashboard"
               ],
-              "query": []
+              "query": [
+                {
+                  "key": "trendDays",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
             }
           }
         }
