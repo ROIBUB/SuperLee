@@ -35,7 +35,7 @@ public class DeliveryRequestRepository {
 
     public DeliveryRequest getSpecificDeliveryRequest(int branchId, int orderId) {
         DeliveryRequestDto dto = dao.find(branchId, orderId);
-        return fromDto(dto);
+        return dto == null ? null : fromDto(dto);
     }
 
     public List<DeliveryRequest> getAllDeliveryRequest() {

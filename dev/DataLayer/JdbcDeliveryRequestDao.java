@@ -40,7 +40,8 @@ public class JdbcDeliveryRequestDao implements DeliveryRequestDao {
     @Override
     public DeliveryRequestDto find(int branchID, int orderID) {
         String sql = "SELECT * FROM deliveries.delivery_requests WHERE branch_id = ? AND order_id = ?";
-        return jdbc.queryForObject(sql, deliveryRequestRowMapper() , branchID, orderID);
+        List<DeliveryRequestDto> results = jdbc.query(sql, deliveryRequestRowMapper(), branchID, orderID);
+        return results.isEmpty() ? null : results.get(0);
     }
 
     @Override

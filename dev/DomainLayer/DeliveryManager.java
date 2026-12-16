@@ -598,9 +598,17 @@ public class DeliveryManager {
     public List<Integer> getBranchesWithOrdersToday() {
         return deliveryRequestRepository.getBranchesWithOrdersToday();
     }
+
+    // Once the truck has left, its orders can no longer be changed
+    private boolean hasLeft(Delivery delivery) {
+        return delivery.getStatus() == DeliveryStatus.inProgress
+                || delivery.getStatus() == DeliveryStatus.completed
+                || delivery.getStatus() == DeliveryStatus.cancelled;
+    }
+
     public Status canAddOrderToDelivery(int deliveryId, int branchId, int orderId) throws Exception {
         Delivery delivery = getDeliveryById(deliveryId);
-        if (delivery == null)  {
+        if (delivery == null || hasLeft(delivery))  {
             return Status.failure;
         }
 
@@ -626,9 +634,6 @@ public class DeliveryManager {
         Delivery delivery = getDeliveryById(deliveryId);
         DeliveryRequest order = deliveryRequestRepository.getSpecificDeliveryRequest(branchId, orderId);
 
-        double newWeight = delivery.getTotalWeight() + order.getTotalWeight();
-        double maxAllowedWeight = delivery.getTruck().getMaxWeight();
-
         OrderReport report = new OrderReport(0, order.getSupplierId(), branchId, orderId, order.getTotalWeight(), branchId);
         deliveryRepository.saveOrderReport(report, deliveryId);
         delivery.addOrderReport(report);
@@ -648,7 +653,7 @@ public class DeliveryManager {
 
     public Status canRemoveOrderFromDelivery(int deliveryId, int branchId, int orderId) throws Exception {
         Delivery delivery = getDeliveryById(deliveryId);
-        if (delivery == null)  {
+        if (delivery == null || hasLeft(delivery))  {
             return Status.failure;
         }
         if (!delivery.containsOrderReport(branchId, orderId)) {
@@ -690,7 +695,7 @@ public class DeliveryManager {
     }
     public Status canAddAllOrdersBySupplier(int deliveryId, int supplierId) throws Exception {
         Delivery delivery = getDeliveryById(deliveryId);
-        if (delivery == null) {
+        if (delivery == null || hasLeft(delivery)) {
             return Status.failure;
         }
 
@@ -717,55 +722,19 @@ public class DeliveryManager {
 
     public Status addAllOrdersBySupplier(int deliveryId, int supplierId) throws Exception {
         Delivery delivery = getDeliveryById(deliveryId);
-        DeliveryReport report = getDeliveryReportById(deliveryId);
 
-        List<DeliveryRequest> orders = deliveryRequestRepository.getOrdersBySupplier(supplierId);
-        List<DeliveryRequest> added = new ArrayList<>();
-
-        for (DeliveryRequest order : orders) {
-            try {
-                if (delivery.containsOrderReport(order.getBranchId(), order.getOrderId())) {
-                    continue;
-                }
-                OrderReport reportObj = new OrderReport(
-                        0,
-                        order.getSupplierId(),
-                        order.getBranchId(),
-                        order.getOrderId(),
-                        order.getTotalWeight(),
-                        order.getShipmentArea()
-                );
-
-                delivery.addOrderReport(reportObj);
-                report.addOrderReport(reportObj);
-                deliveryRepository.saveOrderReport(reportObj, deliveryId);
-                added.add(order);
-
-            } catch (WeightException e) {
-                for (DeliveryRequest r : added) {
-                    delivery.removeSpecificOrder(r.getSupplierId(), r.getBranchId(), r.getOrderId());
-                    report.removeSpecificOrder(r.getSupplierId(), r.getBranchId(), r.getOrderId());
-
-                    OrderReport toDelete = report.getOrderReport(r.getSupplierId(), r.getBranchId(), r.getOrderId());
-                    if (toDelete != null) {
-                        deliveryRepository.deleteOrderReportById(toDelete.getReportId());
-                    }
-                }
-
-                deliveryRepository.updateDelivery(delivery);
-                report.updateReport();
-                deliveryRepository.updateDeliveryReport(report);
-                return Status.overWeight;
+        for (DeliveryRequest order : deliveryRequestRepository.getOrdersBySupplier(supplierId)) {
+            // Orders that are already on a delivery must not be added again
+            if (order.getStatus().equalsIgnoreCase("WAIT")
+                    && !delivery.containsOrderReport(order.getBranchId(), order.getOrderId())) {
+                addOrderToDelivery(deliveryId, order.getBranchId(), order.getOrderId());
             }
         }
-
-        report.updateReport();
-        deliveryRepository.updateDeliveryReport(report);
         return Status.success;
     }
     public Status canRemoveAllOrdersOfSupplier(int deliveryId, int supplierId) throws Exception {
         Delivery delivery = getDeliveryById(deliveryId);
-        if (delivery == null) {
+        if (delivery == null || hasLeft(delivery)) {
             return Status.failure;
         }
 
