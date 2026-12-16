@@ -183,15 +183,13 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
             stmt.setInt(3, shift.getShiftID());
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    String name = rs.getString("username");
-                    String role = rs.getString("role");
-                    String start = rs.getString("start_time");
-                    String end = rs.getString("end_time");
-                    try {
-                        shift.addAssignedEmployee(name, role, start, end);
-                    } catch (RuntimeException e) {
-                        System.err.println("Error loading employee " + name + " for role " + role + ": " + e.getMessage());
-                    }
+                    // Saved assignments are loaded as they are. Checking them against the requirements here
+                    // dropped employees, and the next save of the shift deleted them from the database.
+                    shift.getEmployyes().add(new Shift.AssignedEmployee(
+                            rs.getString("username"),
+                            rs.getString("role"),
+                            rs.getTime("start_time").toLocalTime(),
+                            rs.getTime("end_time").toLocalTime()));
                 }
             }
         }

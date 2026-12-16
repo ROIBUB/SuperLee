@@ -95,6 +95,27 @@ class ShiftWeeksTest {
     }
 
     @Test
+    void savingAShiftKeepsEmployeesBeyondTheRequiredNumber() {
+        JdbcTemplate jdbc = DatabaseExtension.jdbc();
+        int assigned = count("assigned_employees", 0, weekStart);
+        jdbc.update("UPDATE employees.shift_requirements SET required_amount = 0 WHERE branch_id = 0 AND week_start = ?", weekStart);
+
+        ShiftRepository repository = new ShiftRepository();
+        for (int shiftId = 0; shiftId < 14; shiftId++) {
+            repository.updateShift(repository.findById(0, weekStart, shiftId));
+        }
+
+        assertEquals(assigned, count("assigned_employees", 0, weekStart));
+    }
+
+    @Test
+    void theDemoHasADriverInEveryMorningShiftOfTheCurrentWeek() {
+        assertEquals(14, DatabaseExtension.jdbc().queryForObject("""
+                SELECT COUNT(DISTINCT (branch_id, shift_id)) FROM employees.assigned_employees
+                WHERE role = 'Driver_A' AND week_start = ? AND shift_id % 2 = 0""", Integer.class, weekStart));
+    }
+
+    @Test
     void branchListKeepsEmployeesOfDifferentBranchesApart() {
         JdbcTemplate jdbc = DatabaseExtension.jdbc();
         jdbc.update("DELETE FROM employees.assigned_employees WHERE branch_id = 1");

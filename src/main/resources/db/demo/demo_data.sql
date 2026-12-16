@@ -1412,7 +1412,13 @@ INSERT INTO employees.assigned_employees(branch_id, week_start, shift_id, userna
     (0, pg_temp.demo_day(7), 9, 'e_2_b0_Driver_A', 'Driver_A', '15:00:00', '20:00:00'),
     (0, pg_temp.demo_day(7), 6, 'e_1_b0_Driver_A', 'Driver_A', '08:00:00', '15:00:00');
 
--- Branch 0 repeats last week's staff in the current week
+-- Branch 0 repeats last week's staff and requirements in the current week
+INSERT INTO employees.shift_requirements (branch_id, week_start, shift_id, role, required_amount)
+SELECT branch_id, pg_temp.demo_day(0), shift_id, role, required_amount
+FROM employees.shift_requirements
+WHERE branch_id = 0 AND week_start = pg_temp.demo_day(-7)
+ON CONFLICT (branch_id, week_start, shift_id, role) DO UPDATE SET required_amount = EXCLUDED.required_amount;
+
 INSERT INTO employees.assigned_employees (branch_id, week_start, shift_id, username, role, start_time, end_time)
 SELECT branch_id, pg_temp.demo_day(0), shift_id, username, role, start_time, end_time
 FROM employees.assigned_employees
