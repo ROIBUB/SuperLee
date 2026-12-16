@@ -1,5 +1,11 @@
 # SuperLee – Retail Management System
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-open-2ea44f?style=for-the-badge)](https://superlee.purplepebble-79d3636f.belgiumcentral.azurecontainerapps.io)
+
+[![Build](https://github.com/ROIBUB/SuperLee/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/ROIBUB/SuperLee/actions/workflows/build.yml)
+
+The demo sleeps when nobody uses it, so the first visit can take up to a minute.
+
 ## 1. Project name and overview
 
 SuperLee runs the back office of a supermarket chain: staff and weekly shifts, stock, suppliers,

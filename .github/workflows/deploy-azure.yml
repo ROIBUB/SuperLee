@@ -17,6 +17,12 @@ jobs:
     outputs:
       owner: ${{ steps.owner.outputs.name }}
     steps:
+      - name: Pull Docker Hub images through a mirror
+        # Docker Hub refuses or rate limits pulls from the shared runners
+        run: |
+          (sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}') | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' > daemon.json
+          sudo mv daemon.json /etc/docker/daemon.json
+          sudo systemctl restart docker
       - uses: actions/checkout@v4
       - id: owner
         run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"

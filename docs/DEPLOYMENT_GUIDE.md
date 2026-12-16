@@ -1,6 +1,6 @@
 # Deployment guide
 
-Nothing has been deployed and no cloud resource was created by this repository's tooling.
+The demo is deployed at <https://superlee.purplepebble-79d3636f.belgiumcentral.azurecontainerapps.io>.
 The target is **Microsoft Azure** (Azure for Students). A plain virtual server is described at the end.
 
 ## Architecture on Azure
