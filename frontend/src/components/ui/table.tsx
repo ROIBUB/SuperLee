@@ -35,9 +35,12 @@ interface Props<T> {
   onSort?: (sort: string) => void;
   page?: Page<T>;
   onPage?: (page: number) => void;
+  rowClass?: (row: T) => string | false;
+  /** On a narrow screen every row becomes a card with the column names beside the values. */
+  stacked?: boolean;
 }
 
-export function DataTable<T>({ columns, rows, loading, error, retry, empty = 'Nothing to show', onRowClick, sort, onSort, page, onPage }: Props<T>) {
+export function DataTable<T>({ columns, rows, loading, error, retry, empty = 'Nothing to show', onRowClick, sort, onSort, page, onPage, rowClass, stacked }: Props<T>) {
   const table = useReactTable({ data: rows ?? [], columns, getCoreRowModel: getCoreRowModel() });
   const [sortField, direction] = (sort ?? '').split(',');
   const pages = page ? Math.max(1, Math.ceil(page.total / page.size)) : 1;
@@ -46,8 +49,8 @@ export function DataTable<T>({ columns, rows, loading, error, retry, empty = 'No
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+      <div className="relative overflow-x-auto">
+        <table className={cn('w-full text-left text-sm', stacked && 'stacked')}>
           <thead className="bg-surface-2 text-xs tracking-wide text-muted uppercase">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
@@ -85,9 +88,10 @@ export function DataTable<T>({ columns, rows, loading, error, retry, empty = 'No
                 ))
               : table.getRowModel().rows.map((row) => (
                   <tr key={row.id} onClick={onRowClick && (() => onRowClick(row.original))}
-                    className={cn('group border-t border-line transition-colors', onRowClick && 'cursor-pointer hover:bg-surface-2/60')}>
+                    className={cn('group border-t border-line transition-colors', onRowClick && 'cursor-pointer hover:bg-surface-2/60', rowClass?.(row.original))}>
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className={cn('px-3 py-2.5 align-middle', cell.column.columnDef.meta?.align === 'right' && 'text-right tabular-nums')}>
+                      <td key={cell.id} data-label={typeof cell.column.columnDef.header === 'string' ? cell.column.columnDef.header : undefined}
+                        className={cn('px-3 py-2.5 align-middle', cell.column.columnDef.meta?.align === 'right' && 'text-right tabular-nums')}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}

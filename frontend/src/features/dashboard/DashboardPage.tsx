@@ -54,7 +54,7 @@ export function DashboardPage() {
             {formatDay(today())} · {user.roles.map(roleName).join(', ')}
             <span className="block">
               {perBranch && `Stock and orders: ${user.branchCity} branch. `}
-              {chainWide.length > 0 && `${humanize(chainWide.join(', '))}: all branches.`}
+              {chainWide.length > 0 && `${chainWide.join(', ').replace(/^./, (c) => c.toUpperCase())}: all branches.`}
             </span>
           </>
         } />

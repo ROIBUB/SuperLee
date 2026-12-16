@@ -1,6 +1,6 @@
-import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, GripVertical, Moon, Plus, Settings2, Sun, UserRound } from 'lucide-react';
+import { ChevronLeft, ChevronRight, EllipsisVertical, GripVertical, Moon, Plus, Settings2, Sun, TriangleAlert, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useUser } from '@/auth/context';
@@ -24,7 +24,14 @@ export default function SchedulePage() {
   const client = useQueryClient();
   const branches = useApi<Branch[]>('/employees/branches');
   const week = useApi<Week>(base);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
+  // A finger has to rest on the handle, so that swiping over the schedule still scrolls the page
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(KeyboardSensor),
+  );
+  const [compact, setCompact] = useState(() => localStorage.getItem('superlee-schedule-compact') === 'true');
+  const [dragging, setDragging] = useState(false);
 
   // The employee moves on the screen at once and moves back if the server refuses
   const move = useMutation({
@@ -90,6 +97,12 @@ export default function SchedulePage() {
         <Button variant="secondary" size="icon" aria-label="Next week" onClick={() => params.set('week', addDays(weekStart, 7))}><ChevronRight /></Button>
         {data && <Badge tone={data.published ? 'ok' : 'warn'}>{data.published ? 'Published' : 'Not published'}</Badge>}
         {data && !data.editable && <Badge>Read only</Badge>}
+        {move.isPending && <span className="text-sm text-muted" role="status">Saving the move…</span>}
+        <label className="ml-auto flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-4 accent-brand" checked={compact}
+            onChange={(e) => { localStorage.setItem('superlee-schedule-compact', String(e.target.checked)); setCompact(e.target.checked); }} />
+          Compact view
+        </label>
       </div>
 
       {week.error ? (
@@ -99,13 +112,15 @@ export default function SchedulePage() {
       ) : data.shifts.length === 0 ? (
         <Card><p className="text-sm text-muted">There is no schedule for this week yet.</p></Card>
       ) : (
-        <DndContext sensors={sensors} onDragEnd={dragEnd}>
+        <DndContext sensors={sensors} onDragStart={() => setDragging(true)} onDragCancel={() => setDragging(false)}
+          onDragEnd={(event) => { setDragging(false); dragEnd(event); }}>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
             {Array.from({ length: 7 }, (_, day) => (
-              <section key={day} aria-label={formatDay(addDays(weekStart, day))} className="space-y-2">
+              // The shared row lines keep all mornings at one height and all evenings at one height
+              <section key={day} aria-label={formatDay(addDays(weekStart, day))} className="row-span-3 grid grid-rows-subgrid gap-2">
                 <h2 className="font-display font-semibold">{formatDay(addDays(weekStart, day))}</h2>
                 {data.shifts.filter((s) => Math.floor(s.shiftId / 2) === day).map((shift) => (
-                  <ShiftCard key={shift.shiftId} shift={shift} week={data} base={base} editable={editable} onMove={(m) => move.mutate(m)} />
+                  <ShiftCard key={shift.shiftId} shift={shift} week={data} base={base} editable={editable} compact={compact} dragging={dragging} onMove={(m) => move.mutate(m)} />
                 ))}
               </section>
             ))}
@@ -116,19 +131,25 @@ export default function SchedulePage() {
   );
 }
 
-function ShiftCard({ shift, week, base, editable, onMove }: { shift: Shift; week: Week; base: string; editable: boolean; onMove: (m: Move) => void }) {
+function ShiftCard({ shift, week, base, editable, compact, dragging, onMove }: {
+  shift: Shift; week: Week; base: string; editable: boolean; compact: boolean; dragging: boolean; onMove: (m: Move) => void;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: shift.shiftId, disabled: !editable || shift.closed });
   const [adding, setAdding] = useState(false);
   const [settings, setSettings] = useState(false);
   const morning = shift.shiftId % 2 === 0;
   const missing = shift.requirements.reduce((sum, r) => sum + Math.max(0, r.required - r.assigned), 0);
   const Icon = morning ? Sun : Moon;
+  const required = shift.requirements.reduce((sum, r) => sum + r.required, 0);
+  const staffed = required - missing;
+  const unavailable = shift.employees.filter((e) => !e.available).length;
 
   return (
     <div ref={setNodeRef} data-testid={`shift-${shift.shiftId}`}
-      className={cn('rounded-xl border border-line bg-surface p-2.5', isOver && 'border-brand bg-surface-2', shift.closed && 'opacity-60')}>
+      className={cn('flex flex-col rounded-xl border border-t-4 border-line bg-surface p-2.5', morning ? 'border-t-warn/60' : 'border-t-info/60',
+        dragging && editable && !shift.closed && 'border-dashed border-brand', isOver && 'border-solid bg-sage/60 ring-2 ring-brand', shift.closed && 'bg-surface-2')}>
       <div className="flex items-center justify-between gap-1">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Icon className="size-4" aria-hidden /> {morning ? 'Morning' : 'Evening'}</h3>
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Icon className={cn('size-4', morning ? 'text-warn' : 'text-info')} aria-hidden /> {morning ? 'Morning' : 'Evening'}</h3>
         {editable && (
           <Button variant="ghost" size="icon" className="size-7" aria-label="Shift settings" onClick={() => setSettings(true)}><Settings2 /></Button>
         )}
@@ -136,22 +157,39 @@ function ShiftCard({ shift, week, base, editable, onMove }: { shift: Shift; week
       <p className="text-xs text-muted">{shift.closed ? 'Closed' : `${formatTime(shift.startTime)}–${formatTime(shift.endTime)}`}</p>
       {!shift.closed && (
         <>
-          <ul className="my-2 space-y-0.5 text-xs">
-            {shift.requirements.filter((r) => r.required > 0 || r.assigned > 0).map((r) => (
-              <li key={r.role} className="flex justify-between gap-2">
-                <span className="truncate">{roleName(r.role)}</span>
-                <span className={cn('tabular-nums', r.assigned < r.required && 'font-semibold text-warn')}>{r.assigned}/{r.required}</span>
-              </li>
-            ))}
-          </ul>
-          {missing > 0 && <Badge tone="warn">{missing} missing</Badge>}
+          {required > 0 && (
+            <div className="my-1.5">
+              <div role="progressbar" aria-label="Staffing" aria-valuemin={0} aria-valuemax={required} aria-valuenow={staffed} className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+                <div className={cn('h-full transition-all', missing ? 'bg-warn' : 'bg-ok')} style={{ width: `${(staffed / required) * 100}%` }} />
+              </div>
+              <p className="mt-1 flex flex-wrap justify-between gap-x-2 text-xs">
+                <span className="text-muted">{staffed}/{required} staffed</span>
+                {missing > 0 ? <strong className="text-warn">{missing} missing</strong> : <span className="text-ok">Complete</span>}
+              </p>
+            </div>
+          )}
+          {!compact && (
+            <ul className="space-y-0.5 text-xs">
+              {shift.requirements.filter((r) => r.required > 0 || r.assigned > 0).map((r) => (
+                <li key={r.role} className="flex justify-between gap-2">
+                  <span className="truncate">{roleName(r.role)}</span>
+                  <span className={cn('tabular-nums', r.assigned < r.required && 'font-semibold text-warn')}>{r.assigned}/{r.required}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {unavailable > 0 && (
+            <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-danger">
+              <TriangleAlert className="size-3.5 shrink-0" aria-hidden /> {unavailable} not available
+            </p>
+          )}
           <ul className="mt-2 space-y-1">
             {shift.employees.map((a) => (
-              <Chip key={a.username} assignment={a} shift={shift} week={week} base={base} editable={editable} onMove={onMove} />
+              <Chip key={a.username} assignment={a} shift={shift} week={week} base={base} editable={editable} compact={compact} onMove={onMove} />
             ))}
           </ul>
           {editable && (
-            <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => setAdding(true)}><Plus /> Assign</Button>
+            <Button variant="ghost" size="sm" className="mt-auto w-full" onClick={() => setAdding(true)}><Plus /> Assign</Button>
           )}
         </>
       )}
@@ -165,8 +203,8 @@ function ShiftCard({ shift, week, base, editable, onMove }: { shift: Shift; week
   );
 }
 
-function Chip({ assignment: a, shift, week, base, editable, onMove }: {
-  assignment: Assignment; shift: Shift; week: Week; base: string; editable: boolean; onMove: (m: Move) => void;
+function Chip({ assignment: a, shift, week, base, editable, compact, onMove }: {
+  assignment: Assignment; shift: Shift; week: Week; base: string; editable: boolean; compact: boolean; onMove: (m: Move) => void;
 }) {
   const [open, setOpen] = useState(false);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -176,18 +214,21 @@ function Chip({ assignment: a, shift, week, base, editable, onMove }: {
 
   return (
     <li ref={setNodeRef} style={transform ? { transform: `translate(${transform.x}px, ${transform.y}px)` } : undefined}
-      className={cn('flex items-center gap-1 rounded-lg bg-surface-2 py-1 pr-1 text-xs', isDragging && 'relative z-20 shadow-lg')}>
+      className={cn('flex items-center gap-1 rounded-lg border border-transparent bg-surface-2 py-1 pr-1 text-xs', !a.available && 'border-danger/60',
+        isDragging && 'relative z-20 rotate-1 border-brand shadow-lg')}>
       {editable ? (
-        <button type="button" className="cursor-grab touch-none p-1 text-muted" aria-label={`Drag ${a.fullName}`} {...attributes} {...listeners}>
+        <button type="button" className="cursor-grab touch-none rounded p-1.5 text-muted hover:text-ink active:cursor-grabbing" aria-label={`Drag ${a.fullName}`} {...attributes} {...listeners}>
           <GripVertical className="size-3.5" />
         </button>
       ) : (
         <UserRound className="mx-1 size-3.5 text-muted" aria-hidden />
       )}
       <button type="button" disabled={!editable} onClick={() => setOpen(true)} className="min-w-0 flex-1 text-left">
-        <span className="block truncate font-semibold">{a.fullName}</span>
-        <span className="block truncate text-muted">{roleName(a.role)}{a.drivesDelivery && ' · delivery'}{!a.available && ' · not available'}</span>
+        <span className="block font-semibold break-words">{a.fullName}</span>
+        <span className={cn('block text-muted', compact && 'sr-only')}>{roleName(a.role)}{a.drivesDelivery && ' · delivery'}</span>
+        {!a.available && <span className={cn('block font-semibold text-danger', compact && 'sr-only')}>Not available</span>}
       </button>
+      {editable && <EllipsisVertical className="size-3.5 shrink-0 text-muted" aria-hidden />}
       <Dialog title={a.fullName} description={`${roleName(a.role)} on ${formatDay(shift.date)}`} open={open} onOpenChange={setOpen}>
         <label className="mb-1 block text-sm font-semibold" htmlFor={`move-${shift.shiftId}-${a.username}`}>Move to another shift</label>
         <Select id={`move-${shift.shiftId}-${a.username}`} value="" onChange={(e) => {

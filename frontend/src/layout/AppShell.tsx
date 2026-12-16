@@ -86,7 +86,7 @@ function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
         {!collapsed && (
           <div className="min-w-0 flex-1">
             <p className="text-sm leading-tight font-semibold break-words">{user.fullName}</p>
-            <p className="line-clamp-2 text-xs text-nav-muted" title={roles}>{roles}</p>
+            <p className="text-xs text-nav-muted">{roles}</p>
           </div>
         )}
         <Tooltip label="Sign out">
@@ -105,7 +105,7 @@ function DemoNotice() {
   return (
     <div role="note" className="flex items-start gap-2 border-b border-line bg-info-bg px-3 py-2 text-sm text-info sm:px-6">
       <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <p className="flex-1">Shared demo: other visitors see what you change. Do not enter personal information. The data is restored every night.</p>
+      <p className="flex-1">Shared demo: other visitors see what you change. Do not enter personal information. The data may be reset at any time.</p>
       <button type="button" aria-label="Dismiss notice" onClick={() => { sessionStorage.setItem('superlee-demo-notice', 'hidden'); setHidden(true); }}>
         <X className="size-4" />
       </button>

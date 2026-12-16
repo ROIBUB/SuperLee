@@ -53,16 +53,16 @@ Compose checks use their own project name and ports (`-p superlee-verify`), neve
 Interview and resume documents are private and live outside the repository (`../SuperLee-private/`, Hebrew for interviews).
 
 ## Round 1 - UI/UX and product
-- [ ] 11 Business checks first: availability conflicts, cross-branch scheduling, dashboard branch scope, order ids per branch
-- [ ] 2 Design system: light default, dark contrast, consistent sizes, short transitions, reduced motion, hover/focus/disabled, styled accessible date picker
-- [ ] 3 Sidebar (thin scrollbar, collapsible groups saved, active group open, initials avatar, no clipping) and header (branch, user; sticky without covering)
-- [ ] 4 Login: keep design, responsive and accessibility polish only
-- [ ] 5 Dashboard: greeting with display name, date, branch and data scope; action icons and hierarchy; KPI icons/semantic colours; date range for charts, clear dates, table view; pending action icons, urgency, branch
-- [ ] 6 Employees: initials, role colours, summary cards (active, per branch, contracts ending with adjustable threshold), openable rows, better detail page
-- [ ] 7 Schedule: aligned morning/evening, day/evening look, staffing progress and missing, availability warnings, compact view, drag feedback, touch, keyboard, rollback
-- [ ] 8 Products: summary cards, stock level bar against minimum, emphasis, openable rows
-- [ ] 9 Delivery wizard: stepper with circles and line, order table with search/filter and fixed summary, expandable dates, capacity use, licence match, reasons, keep choices, mobile
-- [ ] 10 Tables everywhere relevant: search, sort, filter, pagination, clear filters, result count, states, responsive
+- [x] 11 Business checks first: availability conflicts, cross-branch scheduling, dashboard branch scope, order ids per branch
+- [x] 2 Design system: light default, dark contrast, consistent sizes, short transitions, reduced motion, hover/focus/disabled, styled accessible date picker
+- [x] 3 Sidebar (thin scrollbar, collapsible groups saved, active group open, initials avatar, no clipping) and header (branch, user; sticky without covering)
+- [x] 4 Login: keep design, responsive and accessibility polish only
+- [x] 5 Dashboard: greeting with display name, date, branch and data scope; action icons and hierarchy; KPI icons/semantic colours; date range for charts, clear dates, table view; pending action icons, urgency, branch
+- [x] 6 Employees: initials, role colours, summary cards (active, per branch, contracts ending with adjustable threshold), openable rows, better detail page
+- [x] 7 Schedule: aligned morning/evening, day/evening look, staffing progress and missing, availability warnings, compact view, drag feedback, touch, keyboard, rollback
+- [x] 8 Products: summary cards, stock level bar against minimum, emphasis, openable rows
+- [x] 9 Delivery wizard: stepper with circles and line, order table with search/filter and fixed summary, expandable dates, capacity use, licence match, reasons, keep choices, mobile
+- [x] 10 Tables everywhere relevant: search, sort, filter, pagination, clear filters, result count, states, responsive
 
 ## Round 2 - reliability, security, QA
 - [ ] 12 TLS terminating proxy: forwarded headers, trusted proxies only, narrow CORS, per-client login limit, integration tests, local HTTPS check

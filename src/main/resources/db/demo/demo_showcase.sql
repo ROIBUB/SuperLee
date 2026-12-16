@@ -240,3 +240,7 @@ INSERT INTO employees.employee_availability (username, branch_id, week_start, sh
 SELECT username, branch_id, week_start, shift_id, role FROM employees.assigned_employees
 WHERE week_start = pg_temp.week(0) OR (week_start = pg_temp.week(1) AND abs(hashtext(username || shift_id)) % 23 <> 0)
 ON CONFLICT DO NOTHING;
+
+-- Two contracts end soon, so that the reminder on the employees screen has something to show
+UPDATE employees.employees SET end_contract = CURRENT_DATE + 21 WHERE username = 'omer.shapiro';
+UPDATE employees.employees SET end_contract = CURRENT_DATE + 58 WHERE username = 'lina.khoury';

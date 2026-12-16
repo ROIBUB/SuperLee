@@ -4,7 +4,7 @@ export async function demoLogin(page: Page, role: RegExp = /^Administrator/) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore Demo' }).click();
   await page.getByRole('button', { name: role }).click();
-  await expect(page.getByRole('heading', { name: /^Hello/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
 }
 
 /** Opens a page through the sidebar, as a user would. */

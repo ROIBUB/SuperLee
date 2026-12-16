@@ -31,10 +31,10 @@ test('from a shortage to stock on the shelf', async ({ page }) => {
 
   // Plan its delivery
   await open(page, 'Plan a delivery');
-  await page.getByRole('checkbox', { name: new RegExp(`Order #${orderId} .*Be'er Sheva`) }).check();
+  await page.getByRole('checkbox', { name: new RegExp(`order #${orderId} from .* to Be'er Sheva`) }).check();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Date').selectOption({ index: 1 });
-  const date = await page.getByLabel('Date').inputValue();
+  await page.getByLabel('Date', { exact: true }).selectOption({ index: 1 });
+  const date = await page.getByLabel('Date', { exact: true }).inputValue();
   await page.getByRole('button', { name: 'Continue' }).click();
   await choose(page);
   await choose(page);
@@ -46,7 +46,7 @@ test('from a shortage to stock on the shelf', async ({ page }) => {
   await open(page, 'Plan a delivery');
   await page.getByRole('checkbox', { disabled: false }).first().check();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Date').selectOption(date);
+  await page.getByLabel('Date', { exact: true }).selectOption(date);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(`Booked by delivery #${deliveryUrl.split('/').pop()}`, { exact: true })).toBeVisible();
 

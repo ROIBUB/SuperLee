@@ -149,3 +149,12 @@
     transition: none !important;
   }
 }
+
+/* A table that turns into cards on a narrow screen */
+@media (max-width: 47.99rem) {
+  table.stacked thead { display: none; }
+  table.stacked, table.stacked tbody, table.stacked tr { display: block; }
+  table.stacked tr { padding-block: 0.5rem; }
+  table.stacked td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 0.25rem; text-align: right; }
+  table.stacked td::before { content: attr(data-label); font-weight: 600; color: var(--color-muted); text-align: left; }
+}
