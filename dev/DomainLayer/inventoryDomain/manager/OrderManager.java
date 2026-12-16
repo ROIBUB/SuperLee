@@ -80,7 +80,7 @@ public class OrderManager {
         return order;
     }
 
-    private SupplyOrder findOrCreateSupplyOrder(int supId, SupplyOrderType type, SupplyOrderStatus status, List<SupplyOrder> generatedOrders) {
+    private SupplyOrder findOrCreateSupplyOrder(int supId, SupplyOrderType type, SupplyOrderStatus status) {
         SupplyOrder order = supplyOrderRepository.findFirstBySupplierTypeStatus(supId, type, status);
 
         if (order != null) return order;
@@ -95,7 +95,6 @@ public class OrderManager {
         );
 
         supplyOrderRepository.save(newOrder);
-        generatedOrders.add(newOrder);
         return newOrder;
     }
 
@@ -238,7 +237,8 @@ public class OrderManager {
 
 
     public Map<Integer, String> generateShortageOrders(int branchId) {
-        List<SupplyOrder> createdOrders = new ArrayList<>();
+        // One order per supplier, shared by all of its missing products
+        Map<Integer, SupplyOrder> ordersBySupplier = new LinkedHashMap<>();
 
         Map<Integer, Integer> shortages = inventoryManager.getShortages();
 
@@ -263,15 +263,21 @@ public class OrderManager {
             double basePrice = sup.getBasePriceFor(productId);
             double unitCost = bestOpt.effectiveCost(basePrice, qty);
             //search or create supply order
-            SupplyOrder order = findOrCreateSupplyOrder(supId, SupplyOrderType.SHORTAGE, SupplyOrderStatus.Open, createdOrders);
+            SupplyOrder order = ordersBySupplier.get(supId);
+            if (order == null) {
+                order = findOrCreateSupplyOrder(supId, SupplyOrderType.SHORTAGE, SupplyOrderStatus.Open);
+                ordersBySupplier.put(supId, order);
+            }
             int orderID = order.getOrderID();
+            // An open order left by an interrupted run may already contain the product
+            if (orderLineRepository.existsByOrderIdAndProductId(orderID, productId)) continue;
+
             OrderLine line = order.addAndReturnOrderLine(p,qty,unitCost);
             orderLineRepository.save(line,orderID);
-            createdOrders.add(order);
         }
 
         Map<Integer, String> generatedOrders = new LinkedHashMap<>();
-        for (SupplyOrder o : createdOrders) {
+        for (SupplyOrder o : ordersBySupplier.values()) {
             o.setOrderStatus(SupplyOrderStatus.Ordered);
             supplyOrderRepository.update(o);//update status
             addOrderToDelivery(branchId, o);
