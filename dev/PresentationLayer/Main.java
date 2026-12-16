@@ -1,6 +1,7 @@
 package PresentationLayer;
 
 import DataLayer.DatabaseConnector;
+import config.DatabaseMigrator;
 import config.SharedDatabaseConfig;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,6 +21,7 @@ public class Main {
         try {
 
             DatabaseConnector.initialize("db_shared.properties");
+            DatabaseMigrator.prepareDatabase(DatabaseConnector.getDataSource());
 
             AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(SharedDatabaseConfig.class);
             sharedJdbc = (JdbcTemplate) context.getBean("sharedJdbcTemplate");
@@ -33,6 +35,7 @@ public class Main {
         } catch (Exception e) {
             System.out.println("Failed to initialize shared DB:");
             e.printStackTrace();
+            return;
         }
 
 

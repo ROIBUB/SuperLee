@@ -1,5 +1,6 @@
 package config;
 
+import DataLayer.DatabaseConnector;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -19,8 +20,7 @@ public class DatabaseConfig {
         String propsFile = profile.equals("full") ? "db.properties" : "db-empty.properties";
 
         try {
-            Properties props = new Properties();
-            props.load(DatabaseConfig.class.getClassLoader().getResourceAsStream(propsFile));
+            Properties props = DatabaseConnector.loadProperties(propsFile);
 
             String schema = System.getProperty("app.schema", "branch_0");
 

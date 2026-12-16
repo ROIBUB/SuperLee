@@ -1,5 +1,6 @@
 package config;
 
+import DataLayer.DatabaseConnector;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,8 +14,7 @@ public class SharedDatabaseConfig {
     @Bean(name = "sharedJdbcTemplate")
     public JdbcTemplate sharedJdbcTemplate() {
         try {
-            Properties props = new Properties();
-            props.load(SharedDatabaseConfig.class.getClassLoader().getResourceAsStream("db_shared.properties"));
+            Properties props = DatabaseConnector.loadProperties("db_shared.properties");
 
             DriverManagerDataSource ds = new DriverManagerDataSource();
             ds.setDriverClassName(props.getProperty("db.driver"));
