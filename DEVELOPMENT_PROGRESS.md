@@ -70,8 +70,7 @@ Interview and resume documents are private and live outside the repository (`../
 - [x] 14 Demo data consistent and current, reset checked in isolation, shared environment notice
 - [x] 15 Tests: backend, component and browser lists of the request
 - [x] 16 Visual QA with screenshots at 390/768/1366/1920, both themes, keyboard, names, contrast
-- [ ] 17 Done: Java (143, OSV) and npm (runtime and dev) audits with no known vulnerabilities, licences, author e-mails.
-      Open: secret scan of files and history - the permission classifier refused the local gitleaks run
+- [x] 17 Java and npm audits with no known vulnerabilities, licences, author e-mails, gitleaks on history (clean) and files (only the ignored .env)
 - [x] 18 README steps verified in isolation, compose, health, migrations new and upgrade, persistence, PowerShell, `.env` without Docker
 
 ## Round 3 - portfolio and publication

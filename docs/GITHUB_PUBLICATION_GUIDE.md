@@ -10,8 +10,8 @@ Nothing has been pushed. Follow the steps in order; each one is your decision.
 
 ## Before uploading
 
-1. **Scan for secrets**, files and history. This has not been done with a scanning tool yet:
-   `gitleaks git . --redact` (install gitleaks, or use its container image).
+1. **Secrets.** The history was scanned with gitleaks on 2026-12-16 with no findings. After new commits
+   run `gitleaks git . --redact` again.
 2. **E-mail address.** Every commit carries your university address, which becomes visible to anyone who
    can read the repository, and the account may stop working after you graduate. Options:
    publish as it is; or, **before the first push**, rewrite the author of all commits to your GitHub

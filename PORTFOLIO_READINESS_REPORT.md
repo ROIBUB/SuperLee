@@ -7,7 +7,7 @@
 | Round | State |
 | --- | --- |
 | 1. UI and product | Implemented and tested |
-| 2. Reliability, security, QA | Implemented and tested, except the secret scan of files and history |
+| 2. Reliability, security, QA | Implemented and tested |
 | 3. Portfolio and publication | README, screenshots and guides written; the deployment files were not run on a server |
 
 ## Business findings
@@ -36,20 +36,16 @@
 | Data after removing and recreating containers | Kept |
 | HTTPS behind Caddy | Login, refresh, data change, origin and spoofed header checks passed |
 | npm and Java dependency audits | No known vulnerabilities |
+| Secret scan (gitleaks, local) | History: no findings. Files: only the ignored local `.env` |
 
 Not tested: touch drag on a real device (a touch sensor with a press delay is configured), screen
 readers, load and performance, the server deployment files, GitHub Actions on GitHub.
-
-## Not completed
-
-- **Secret scan of the current files and the Git history** with a scanning tool: refused by the
-  assistant's tool permissions. Run `gitleaks git . --redact` before uploading.
 
 ## Readiness
 
 | Target | Ready |
 | --- | --- |
-| Private GitHub repository | After the secret scan and a decision about the e-mail address in the history |
+| Private GitHub repository | After a decision about the e-mail address in the history |
 | Public GitHub repository | Also needs the team's consent for credits and licence |
 | Live demo | Configuration prepared; needs a server, a domain and a first real deployment |
 
