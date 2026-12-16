@@ -10,6 +10,7 @@ import { cn, roleName } from '@/lib/utils';
 import { useTheme } from '@/theme/theme';
 import { visibleNavigation } from './navigation';
 import { Notifications } from './Notifications';
+import { PageBoundary } from './PageBoundary';
 
 function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const { may, signOut } = useAuth();
@@ -73,6 +74,7 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { dark, setTheme } = useTheme();
   const user = useUser();
+  const { pathname } = useLocation();
 
   const toggle = () => {
     localStorage.setItem('superlee-sidebar', collapsed ? 'open' : 'collapsed');
@@ -114,7 +116,9 @@ export function AppShell() {
           <Notifications />
         </header>
         <main id="content" className="mx-auto w-full max-w-7xl flex-1 p-3 sm:p-6">
-          <Outlet />
+          <PageBoundary key={pathname}>
+            <Outlet />
+          </PageBoundary>
         </main>
       </div>
     </div>

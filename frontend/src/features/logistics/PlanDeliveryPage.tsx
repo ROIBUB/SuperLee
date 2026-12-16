@@ -37,10 +37,14 @@ export function PlanDeliveryPage() {
   const chosenTruck = trucks.data?.find((t) => t.licensePlate === truck);
   const chosenDriver = drivers.data?.find((d) => d.username === driver);
 
-  const plan = useAction(() => api.post<{ id: number }>('/deliveries', {
-    sourceBranchId: source, date: chosenDate, shift, truck, driver,
-    orders: orders.map((o) => ({ branchId: o.branchId, orderId: o.orderId })),
-  }), 'Delivery planned');
+  // Leaves the page before the lists are loaded again: the planned orders are no longer waiting
+  const plan = useAction(async () => {
+    const { id } = await api.post<{ id: number }>('/deliveries', {
+      sourceBranchId: source, date: chosenDate, shift, truck, driver,
+      orders: orders.map((o) => ({ branchId: o.branchId, orderId: o.orderId })),
+    });
+    navigate(`/logistics/deliveries/${id}`);
+  }, 'Delivery planned');
 
   const sourceHasOrder = orders.some((o) => o.branchId === source);
   const ready = [orders.length > 0 && sourceHasOrder, !!chosenDate, !!chosenTruck, !!chosenDriver, true][step];
@@ -148,7 +152,7 @@ export function PlanDeliveryPage() {
           {step < 4 ? (
             <Button disabled={!ready} onClick={() => setStep(step + 1)}>Continue</Button>
           ) : (
-            <Button loading={plan.isPending} onClick={() => plan.mutate(undefined, { onSuccess: ({ id }) => navigate(`/logistics/deliveries/${id}`) })}>
+            <Button loading={plan.isPending} onClick={() => plan.mutate()}>
               Confirm delivery
             </Button>
           )}
