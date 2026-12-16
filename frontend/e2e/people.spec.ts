@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { demoLogin, open } from './helpers';
 
 test('hires an employee and finds them again', async ({ page }) => {
@@ -40,4 +40,45 @@ test('moves an employee to another shift and keeps it after a reload', async ({ 
 
   await page.reload();
   await expect(page.getByTestId('shift-10').getByText(name)).toBeVisible();
+});
+
+/** Drags the first employee of Sunday morning onto another shift with the mouse. */
+async function dragFirst(page: Page, target: string) {
+  const handle = page.getByTestId('shift-0').getByRole('button', { name: /^Drag / }).first();
+  const name = (await handle.getAttribute('aria-label'))!.replace('Drag ', '');
+  const from = (await handle.boundingBox())!;
+  const to = (await page.getByTestId(target).getByRole('heading').boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 10, to.y + 10, { steps: 12 });
+  await page.mouse.up();
+  return name;
+}
+
+test('drags an employee to another shift', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1400 });
+  await demoLogin(page, /^HR Manager/);
+  await open(page, 'Weekly schedule');
+  const name = await dragFirst(page, 'shift-12');
+  await expect(page.getByTestId('shift-12').getByText(name)).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('shift-12').getByText(name)).toBeVisible();
+});
+
+test('moves the employee back when the server refuses', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1400 });
+  await demoLogin(page, /^HR Manager/);
+  await open(page, 'Weekly schedule');
+  await page.route('**/move', (route) => route.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ detail: 'This move is not allowed' }) }));
+  const name = await dragFirst(page, 'shift-13');
+  await expect(page.getByText('This move is not allowed')).toBeVisible();
+  await expect(page.getByTestId('shift-0').getByText(name)).toBeVisible();
+  await expect(page.getByTestId('shift-13').getByText(name)).toHaveCount(0);
+});
+
+test('opens the screen a notification is about', async ({ page }) => {
+  await demoLogin(page);
+  await page.getByRole('button', { name: /^Notifications, [1-9]/ }).click();
+  await page.getByRole('button', { name: /Products are low on stock/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Shortages' })).toBeVisible();
 });
