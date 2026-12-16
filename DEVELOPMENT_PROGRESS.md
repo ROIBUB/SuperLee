@@ -15,7 +15,7 @@ Working plan for the full-stack modernization. Updated at the end of every phase
 | 9 | Full integration | Done |
 | 10 | Backend, frontend and end-to-end tests | Done |
 | 11 | Docker Compose, CI, README | Done; CI not yet run on GitHub |
-| 12 | Demo reset, publication review, final report | Reset, review and report done; dependency and licence audit open |
+| 12 | Demo reset, publication review, final report | Reset, review and report done; web client dependencies audited, Java audit open |
 
 ## Technical decisions
 
@@ -42,5 +42,5 @@ Details and what is not covered: `FINAL_IMPLEMENTATION_REPORT.md`.
 
 ## Next steps
 
-1. Audit dependencies and third-party licences.
+1. Audit the Java dependencies and their licences.
 2. Decisions for the owner before publishing: `docs/PUBLICATION_REVIEW.md`.

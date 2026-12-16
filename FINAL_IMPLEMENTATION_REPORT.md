@@ -15,7 +15,7 @@ SuperLee – Retail Management System. Written on 2026-12-16.
 | 8–9 Screens and integration | All business screens on the real API; no mock data |
 | 10 Tests | Backend, component and browser tests |
 | 11 Infrastructure | Docker Compose with health checks, CI workflow, README |
-| 12 Portfolio | Demo data and nightly reset, publication review, this report. Dependency and licence audit not done |
+| 12 Portfolio | Demo data and nightly reset, publication review, this report. Web client dependencies audited; Java dependencies not |
 
 ## 2. Architecture
 
@@ -129,13 +129,13 @@ exporting or printing reports, "forgot password", languages other than English.
 - Accessibility was designed for but not audited; layouts were checked for overflow at 390, 768
   and 1366 pixels and reviewed by eye on a sample of screens.
 - The console interface is only verified to start.
-- No audit of dependency vulnerabilities or third-party licences.
+- Java dependencies have no vulnerability audit or licence list; web client development packages are not included in the audit.
 
 ## 15. Before GitHub or a live demo
 
 1. Decide about the university e-mail address in the commit history.
 2. Get the team's consent for `CREDITS.md` and choose a licence together.
-3. Audit dependencies and list their licences.
+3. Audit the Java dependencies and list their licences.
 4. Push to a private repository and check the CI workflow; it has never run on GitHub.
 5. Deploy following [docs/PUBLICATION_REVIEW.md](docs/PUBLICATION_REVIEW.md).
 
