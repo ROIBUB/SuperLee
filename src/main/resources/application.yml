@@ -43,6 +43,10 @@ management:
         enabled: true
 
 superlee:
+  # The first administrator of an installation without demo data
+  bootstrap:
+    username: ${ADMIN_USERNAME:}
+    password: ${ADMIN_PASSWORD:}
   demo:
     # Fills an empty database with fictitious data
     load-data: ${DB_DEMO_DATA:false}

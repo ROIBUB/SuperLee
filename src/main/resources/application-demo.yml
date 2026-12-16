@@ -1,0 +1,7 @@
+# A public demonstration with fictitious data that visitors can change. Not for real data.
+superlee:
+  demo:
+    load-data: true
+    showcase: true
+    login-enabled: ${DEMO_LOGIN:true}
+    reset-cron: ${DEMO_RESET_CRON:0 0 4 * * *}

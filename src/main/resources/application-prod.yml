@@ -1,0 +1,11 @@
+# Production. Secrets have no defaults: the application does not start without them.
+spring:
+  datasource:
+    password: ${DB_PASSWORD}
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS:false}
+superlee:
+  security:
+    jwt-secret: ${JWT_SECRET}
+    secure-cookies: true
