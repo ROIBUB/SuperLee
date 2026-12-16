@@ -13,7 +13,8 @@ public class JdbcTruckDAO implements TruckDAO {
                 INSERT INTO deliveries.trucks(license_plate, required_license, truck_weight, max_weight, model)
                 VALUES (?, ?, ?, ?, ?)
                 """;
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, t.licensePlate());
             ps.setString(2, t.requiredLicense());
             ps.setDouble(3, t.truckWeight());
@@ -27,7 +28,8 @@ public class JdbcTruckDAO implements TruckDAO {
     @Override
     public ArrayList<TruckDTO> findAll() throws SQLException {
         String sql = "SELECT * FROM deliveries.trucks ORDER BY license_plate";
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql);
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             ArrayList<TruckDTO> list = new ArrayList<>();
             while (rs.next()) {
@@ -46,7 +48,8 @@ public class JdbcTruckDAO implements TruckDAO {
     @Override
     public TruckDTO findByLicensePlate(String licensePlate) throws SQLException {
         String sql = "SELECT * FROM deliveries.trucks WHERE license_plate = ?";
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, licensePlate);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -70,7 +73,8 @@ public class JdbcTruckDAO implements TruckDAO {
                 SET required_license = ?, truck_weight = ?, max_weight = ?, model = ?
                 WHERE license_plate = ?
                 """;
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, t.requiredLicense());
             ps.setDouble(2, t.truckWeight());
             ps.setDouble(3, t.maxWeight());
@@ -83,7 +87,8 @@ public class JdbcTruckDAO implements TruckDAO {
     @Override
     public void delete(String licensePlate) throws SQLException {
         String sql = "DELETE FROM deliveries.trucks WHERE license_plate = ?";
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, licensePlate);
             ps.executeUpdate();
         }

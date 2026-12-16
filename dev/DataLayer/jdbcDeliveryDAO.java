@@ -18,7 +18,8 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         RETURNING id
     """;
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, delivery.deliveryDay());
 
             if (delivery.deliveryDate() != null)
@@ -75,7 +76,8 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
     @Override
     public DeliveryDTO getDelivery(int id) throws SQLException {
         String sql = "SELECT * FROM deliveries.deliveries WHERE id = ?";
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -111,7 +113,8 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
     public List<DeliveryDTO> getAllDeliveries() throws SQLException {
         String sql = "SELECT * FROM deliveries.deliveries ORDER BY id";
         List<DeliveryDTO> deliveries = new ArrayList<>();
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql);
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Date sqlDate = rs.getDate("delivery_date");
@@ -144,7 +147,8 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
     @Override
     public void delete(int deliveryId) throws SQLException {
         String sql = "DELETE FROM deliveries.deliveries WHERE id = ?";
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, deliveryId);
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -160,7 +164,8 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
         truck_license = ?, driver_id = ?, source_address = ?, status = ?, total_weight = ?, branch_id = ?
         WHERE id = ?
     """;
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, delivery.deliveryDay());
 
             if (delivery.deliveryDate() != null)
@@ -216,7 +221,8 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
     @Override
     public void deleteNonCompletedDeliveries() throws SQLException {
         String sql = "DELETE FROM deliveries.deliveries WHERE status NOT IN ('completed', 'cancelled')";
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.executeUpdate();
         }
     }

@@ -16,7 +16,8 @@ public class jdbcOrderReportDAO implements OrderReportDAO {
     RETURNING report_id
 """;
 
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, dto.deliveryId());
             ps.setInt(2, dto.supplierId());
             ps.setInt(3, dto.branchId());
@@ -42,7 +43,8 @@ public class jdbcOrderReportDAO implements OrderReportDAO {
     WHERE report_id = ?
 """;
 
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, dto.supplierId());
             ps.setInt(2, dto.branchId());
             ps.setInt(3, dto.orderId());
@@ -56,7 +58,8 @@ public class jdbcOrderReportDAO implements OrderReportDAO {
     @Override
     public void delete(int reportId) throws SQLException {
         String sql = "DELETE FROM deliveries.order_reports WHERE report_id = ?";
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, reportId);
             ps.executeUpdate();
         }
@@ -71,7 +74,8 @@ public class jdbcOrderReportDAO implements OrderReportDAO {
 """;
 
 
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, deliveryId);
             ResultSet rs = ps.executeQuery();
 
@@ -102,7 +106,8 @@ public class jdbcOrderReportDAO implements OrderReportDAO {
         )
     """;
 
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.executeUpdate();
         }
     }
@@ -112,7 +117,8 @@ public class jdbcOrderReportDAO implements OrderReportDAO {
         DELETE FROM deliveries.order_reports
         WHERE delivery_id NOT IN (SELECT delivery_id FROM deliveries.delivery_reports)
     """;
-        try (PreparedStatement ps = DatabaseConnector.getConnection().prepareStatement(sql)) {
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.executeUpdate();
         }
     }
