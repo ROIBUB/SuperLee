@@ -1,0 +1,5 @@
+# TLS with a certificate of Caddy's own local authority. For a public server use a domain name instead.
+https://localhost {
+	tls internal
+	reverse_proxy web:8080
+}

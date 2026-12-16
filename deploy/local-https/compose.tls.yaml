@@ -1,0 +1,27 @@
+# Serves the application over HTTPS on this computer, to check the setup behind a TLS terminating proxy:
+#   docker compose -f compose.yaml -f deploy/local-https/compose.tls.yaml up --build --wait
+#   then open https://localhost:8443 (the browser warns about the local certificate)
+services:
+  web:
+    environment:
+      TRUSTED_PROXY: 172.29.57.10/32
+
+  tls:
+    image: caddy:2-alpine
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${TLS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/local-https/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      default:
+        ipv4_address: 172.29.57.10
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.57.0/24
+          ip_range: 172.29.57.128/25
