@@ -49,7 +49,7 @@ class DeliveryArrivalTest {
 
         Delivery delivery = deliveryManager.getDeliveryById(deliveryId);
         delivery.setTruck(truckManager.findTruckByLicensePlate("TRUCK1"));
-        delivery.setDriver("e_1_b0_Driver_C");
+        delivery.setDriver("e_1_b0_Driver_A");
         delivery.setStatus(DeliveryStatus.assignedDriver);
         deliveryRepository.updateDelivery(delivery);
 

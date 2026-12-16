@@ -330,4 +330,36 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
         }
         return availableEmployees;
     }
+
+    public List<Shift.AssignedEmployee> getDrivers(int branchId, LocalDate weekStart, int shiftId) throws SQLException {
+        String sql = """
+                SELECT username, role, start_time, end_time FROM employees.assigned_employees
+                WHERE branch_id = ? AND week_start = ? AND shift_id = ? AND role = 'Driver' ORDER BY username""";
+        List<Shift.AssignedEmployee> drivers = new ArrayList<>();
+        try (Connection conn = dataSource.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, branchId);
+            stmt.setObject(2, weekStart);
+            stmt.setInt(3, shiftId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    drivers.add(new Shift.AssignedEmployee(rs.getString(1), rs.getString(2),
+                            rs.getObject(3, LocalTime.class), rs.getObject(4, LocalTime.class)));
+                }
+            }
+        }
+        return drivers;
+    }
+
+    /** Returns false if the employee was not assigned to the shift. */
+    public boolean updateHours(String username, LocalDate weekStart, int shiftId, LocalTime start, LocalTime end) throws SQLException {
+        String sql = "UPDATE employees.assigned_employees SET start_time = ?, end_time = ? WHERE username = ? AND week_start = ? AND shift_id = ?";
+        try (Connection conn = dataSource.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setObject(1, start);
+            stmt.setObject(2, end);
+            stmt.setString(3, username);
+            stmt.setObject(4, weekStart);
+            stmt.setInt(5, shiftId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
 }

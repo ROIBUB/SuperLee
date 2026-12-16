@@ -9,7 +9,7 @@ import support.DatabaseExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Booking and releasing trucks and drivers. TRUCK1, TRUCK2, TRUCK5 and TRUCK6 need a Driver_A. */
+/** Booking and releasing trucks and drivers. TRUCK1, TRUCK2, TRUCK5 and TRUCK6 need the licence A. */
 @DatabaseTest
 class DeliveryResourcesTest {
 

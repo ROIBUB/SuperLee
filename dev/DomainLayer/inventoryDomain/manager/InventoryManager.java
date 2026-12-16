@@ -1,5 +1,7 @@
 package DomainLayer.inventoryDomain.manager;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import DomainLayer.inventoryDomain.inventory.*;
 
 import java.util.*;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Component;
 import static DomainLayer.inventoryDomain.reports.Report.FMT;
 
 @Component
+@Transactional(rollbackFor = Exception.class)
 public class InventoryManager {
 
     private final ProductRepository productRepository;
@@ -52,12 +55,13 @@ public class InventoryManager {
         }
 
         Item removedItem = itemRepository.findById(itemId).orElse(null);
-        if (removedItem == null) {
+        if (removedItem == null || removedItem.getProductId() != productId) {
             return false;
         }
 
-        productRepository.removeItemFromProduct(removedItem.getItemID());
-        itemRepository.delete(itemId);
+        if (!productRepository.removeItemFromProduct(itemId)) {
+            return false; // sold or reported meanwhile
+        }
         DefectiveItem defectiveItem = new DefectiveItem(removedItem.getItemID(),removedItem.getProductId(), defectType, description, LocalDate.now());
         defectiveItemRepository.save(defectiveItem);
 
@@ -233,6 +237,10 @@ public class InventoryManager {
 */
     public boolean moveItemToStore(int itemID) {
         Item item = itemRepository.findById(itemID).orElse(null);
+        if (item != null) {
+            productRepository.lock(item.getProductID());
+            item = itemRepository.findById(itemID).orElse(null); // it may have been moved or sold meanwhile
+        }
         if (item != null && item.getLocation() == LocationType.WAREHOUSE) {
 
             Product product = productRepository.findById(item.getProductID()).orElse(null);

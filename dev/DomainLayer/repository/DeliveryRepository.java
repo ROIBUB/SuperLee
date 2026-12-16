@@ -48,6 +48,10 @@ public class DeliveryRepository {
         return dto == null ? null : fromDTO(dto);
     }
 
+    public Delivery lockDelivery(int deliveryId) throws SQLException {
+        return deliveryDAO.lock(deliveryId) ? getDelivery(deliveryId) : null;
+    }
+
     /** Saves the delivery and brings its report up to date. */
     public void updateDelivery(Delivery delivery) throws SQLException {
         deliveryDAO.updateDelivery(toDTO(delivery));

@@ -1,5 +1,7 @@
 package DomainLayer;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -16,17 +18,18 @@ import java.util.Comparator;
 import java.util.List;
 
 @Component
+@Transactional(rollbackFor = Exception.class)
 public class TruckManager {
 
     private final TruckRepository truckRepository;
     private final EstimateWeeklyWeightRepository estimateWeeklyWeightRepository;
-    private final ShiftController shiftController;
+    private final ShiftPlanner shiftPlanner;
 
     public TruckManager(TruckRepository truckRepository, EstimateWeeklyWeightRepository estimateWeeklyWeightRepository,
-                        ShiftController shiftController) {
+                        ShiftPlanner shiftPlanner) {
         this.truckRepository = truckRepository;
         this.estimateWeeklyWeightRepository = estimateWeeklyWeightRepository;
-        this.shiftController = shiftController;
+        this.shiftPlanner = shiftPlanner;
     }
 
     public Status createTruck(String licensePlate, String licenseType, double weight,
@@ -34,6 +37,9 @@ public class TruckManager {
         if (truckRepository.getTruckByLicensePlate(licensePlate) != null)
         {
             return Status.truckAlreadyExists;
+        }
+        if (weight < 0 || maxWeight <= weight) {
+            return Status.invalidInput;
         }
         TruckDTO truckDTO = new TruckDTO(licensePlate,licenseType,weight,maxWeight,model);
         truckRepository.addTruck(truckDTO);
@@ -116,16 +122,14 @@ public class TruckManager {
         return Status.success;
     }
     private double assignDriversByWeight(double weight, int branchId, int shiftId, List<Truck> trucks) {
+        int drivers = 0;
         for (Truck truck : trucks) {
             if (weight <= 0) break;
 
             double capacity = truck.getMaxWeight();
             weight -= capacity;
 
-            LicenseType license = truck.getRequiredLicense(); // מחזיר "C" או "C1"
-            String role = "Driver_" + license;
-
-            shiftController.changeRequirement(String.valueOf(branchId), String.valueOf(shiftId), role, "1");
+            shiftPlanner.requireAtLeast(branchId, Shift.currentWeekStart().plusWeeks(1), shiftId, Role.DRIVER, ++drivers);
         }
         return weight;
     }

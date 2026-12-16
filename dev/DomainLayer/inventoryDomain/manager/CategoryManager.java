@@ -1,5 +1,7 @@
 package DomainLayer.inventoryDomain.manager;
 
+import org.springframework.transaction.annotation.Transactional;
+
 
 import DomainLayer.inventoryDomain.inventory.Category;
 import DomainLayer.inventoryDomain.inventory.CategoryType;
@@ -14,6 +16,7 @@ import java.util.*;
 
 
 @Component
+@Transactional(rollbackFor = Exception.class)
 public class CategoryManager {
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;

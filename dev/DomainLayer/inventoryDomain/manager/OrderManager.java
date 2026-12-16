@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.util.*;
 
 @Component
+@Transactional(rollbackFor = Exception.class)
 public class OrderManager {
     private final SupplyOrderRepository supplyOrderRepository;
     private final ProductRepository productRepository;

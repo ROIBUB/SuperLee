@@ -120,7 +120,7 @@ class ShiftWeeksTest {
     void theDemoHasADriverInEveryMorningShiftOfTheCurrentWeek() {
         assertEquals(14, DatabaseExtension.jdbc().queryForObject("""
                 SELECT COUNT(DISTINCT (branch_id, shift_id)) FROM employees.assigned_employees
-                WHERE role = 'Driver_A' AND week_start = ? AND shift_id % 2 = 0""", Integer.class, weekStart));
+                WHERE role = 'Driver' AND week_start = ? AND shift_id % 2 = 0""", Integer.class, weekStart));
     }
 
     @Test

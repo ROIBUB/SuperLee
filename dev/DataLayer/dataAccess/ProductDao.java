@@ -14,4 +14,6 @@ public interface ProductDao {
     void save(ProductDto dto);
     void update(ProductDto dto);
     void delete(int id);
+    /** Locks the product until the transaction ends, so its stock counters are changed one at a time. */
+    void lock(int id);
 }

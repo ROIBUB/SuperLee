@@ -234,4 +234,14 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
         }
     }
 
+    @Override
+    public boolean lock(int deliveryId) throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement("SELECT id FROM deliveries.deliveries WHERE id = ? FOR UPDATE")) {
+            stmt.setInt(1, deliveryId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
 }

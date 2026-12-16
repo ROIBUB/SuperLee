@@ -1,5 +1,7 @@
 package ServiceLayer;
 
+import java.time.LocalDate;
+
 import DataLayer.BranchContext;
 import DomainLayer.BranchController;
 import DomainLayer.ShiftController;
@@ -17,11 +19,14 @@ public class DailyJobs {
     private final BranchController branchController;
     private final ShiftController shiftController;
     private final OrderManager orderManager;
+    private final DiscountService discountService;
 
-    public DailyJobs(BranchController branchController, ShiftController shiftController, OrderManager orderManager) {
+    public DailyJobs(BranchController branchController, ShiftController shiftController, OrderManager orderManager,
+                     DiscountService discountService) {
         this.branchController = branchController;
         this.shiftController = shiftController;
         this.orderManager = orderManager;
+        this.discountService = discountService;
     }
 
     /** Periodic orders that are supplied tomorrow can no longer be changed after this time. */
@@ -35,5 +40,12 @@ public class DailyJobs {
     @Scheduled(cron = "${superlee.jobs.create-weeks}")
     public void createMissingWeeks() {
         shiftController.createMissingWeeks();
+    }
+
+    /** Starts the discounts of today and ends the ones that expired. */
+    @Scheduled(cron = "${superlee.jobs.update-discounts}")
+    public void updateDiscounts() {
+        branchController.getBranchIds().forEach(branchId ->
+                BranchContext.run(branchId, () -> discountService.applyDailyDiscountLogic(LocalDate.now())));
     }
 }

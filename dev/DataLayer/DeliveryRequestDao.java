@@ -18,6 +18,5 @@ public interface DeliveryRequestDao {
     void updateOrderDate(int branchId, int orderId, LocalDate newDate);
     List<DeliveryRequestDto> getOrdersBySupplier(int supplierId);
     void updateOrderStatus(int branchId, int orderId, String newStatus);
-
-
+    boolean assignIfWaiting(int branchId, int orderId);
 }

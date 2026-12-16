@@ -44,6 +44,7 @@ superlee:
   jobs:
     close-periodic-orders: "0 14 18 * * *"
     create-weeks: "0 5 0 * * *"
+    update-discounts: "0 10 0 * * *"
 
 logging:
   pattern:

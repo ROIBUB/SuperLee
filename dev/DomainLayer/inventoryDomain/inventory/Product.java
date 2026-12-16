@@ -1,5 +1,7 @@
 package DomainLayer.inventoryDomain.inventory;
 
+import java.time.LocalDate;
+
 import java.util.*;
 
 public class Product {
@@ -145,8 +147,12 @@ public class Product {
         if (priceHistory.isEmpty()) {
             return basePrice; // If no price history exists, return the base price
         }
-        // Since the list is sorted by date in addPriceEntry, the last element has the most recent date
-        return priceHistory.get(priceHistory.size() - 1).price();
+        // The list is sorted by date. A price that starts later is not the current one yet.
+        LocalDate today = LocalDate.now();
+        for (int i = priceHistory.size() - 1; i >= 0; i--) {
+            if (!priceHistory.get(i).startDate().isAfter(today)) return priceHistory.get(i).price();
+        }
+        return basePrice;
     }
 
     //remove item from product list

@@ -29,7 +29,7 @@ public class JdbcPriceHistoryDao implements PriceHistoryDao {
     @Override
     public List<PriceHistoryDto> findByProductId(int productId) {
         String sql = "SELECT product_id AS productId, price, start_date AS startDate " +
-                "FROM price_history WHERE product_id = ? ORDER BY start_date ASC";
+                "FROM price_history WHERE product_id = ? ORDER BY start_date ASC, id ASC";
 
         return jdbc.query(
                 sql,
@@ -41,7 +41,7 @@ public class JdbcPriceHistoryDao implements PriceHistoryDao {
     @Override
     public Optional<PriceHistoryDto> findLastByProductId(int productId) {
         String sql = "SELECT product_id AS productId, price, start_date AS startDate " +
-                "FROM price_history WHERE product_id = ? ORDER BY start_date DESC LIMIT 1";
+                "FROM price_history WHERE product_id = ? AND start_date <= CURRENT_DATE ORDER BY start_date DESC, id DESC LIMIT 1";
 
         List<PriceHistoryDto> result = jdbc.query(
                 sql,

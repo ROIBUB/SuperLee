@@ -1,4 +1,6 @@
 package DomainLayer.inventoryDomain.manager;
+
+import org.springframework.transaction.annotation.Transactional;
 import DomainLayer.inventoryDomain.discount.Discount;
 import DomainLayer.inventoryDomain.discount.DiscountTargetType;
 import DomainLayer.inventoryDomain.inventory.Category;
@@ -17,6 +19,7 @@ import java.util.stream.Collectors;
  * Uses eager-loading for activation and expiration checks on given dates.
  */
 @Component
+@Transactional(rollbackFor = Exception.class)
 public class DiscountManager {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
@@ -54,8 +57,8 @@ public class DiscountManager {
 
     public void updatePricesForNewDiscounts(LocalDate today) {
         for (Discount d : discountRepository.findAll()) {
-            // Only start discounts that begin today and aren’t yet activated
-            if (!d.getStartDate().equals(today)) {continue;}
+            // Start every discount that is valid today and was not activated yet, also one whose first day was missed
+            if (d.getStartDate().isAfter(today) || d.getEndDate().isBefore(today)) {continue;}
             if (d.isActivated()) {continue;}
             // Mark as activated and apply discount
             d.setActivated();

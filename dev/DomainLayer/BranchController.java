@@ -76,4 +76,18 @@ public class BranchController {
         Branch newBranch = new Branch(branchId, city, shippingArea, phone, contactName);
         branchRepository.addBranch(newBranch);
     }
-} 
+
+    public void requireBranch(int branchId) {
+        if (!getBranchIds().contains(branchId)) {
+            throw BusinessException.notFound("Branch not found");
+        }
+    }
+
+    public boolean isAvailabilityOpen(int branchId) {
+        return branchRepository.isAvailabilityOpen(branchId);
+    }
+
+    public void setAvailabilityOpen(int branchId, boolean open) {
+        branchRepository.setAvailabilityOpen(branchId, open);
+    }
+}

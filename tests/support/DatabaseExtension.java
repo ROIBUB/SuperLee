@@ -36,10 +36,13 @@ public class DatabaseExtension implements BeforeAllCallback, BeforeEachCallback,
     @Override
     public void beforeEach(ExtensionContext context) {
         jdbc.execute("""
-                DO $$ DECLARE tables text;
+                DO $$ DECLARE tables text; extra text;
                 BEGIN
+                    FOR extra IN SELECT nspname FROM pg_namespace WHERE nspname ~ '^branch_[0-9]+$' AND nspname NOT IN ('branch_0', 'branch_1') LOOP
+                        EXECUTE 'DROP SCHEMA ' || extra || ' CASCADE';
+                    END LOOP;
                     SELECT string_agg(format('%I.%I', schemaname, tablename), ', ') INTO tables
-                    FROM pg_tables WHERE schemaname IN ('branch_0', 'branch_1', 'deliveries', 'employees');
+                    FROM pg_tables WHERE schemaname IN ('branch_0', 'branch_1', 'deliveries', 'employees', 'operations');
                     EXECUTE 'TRUNCATE ' || tables || ' RESTART IDENTITY CASCADE';
                 END $$""");
         SpringExtension.getApplicationContext(context).getBean(DemoDataLoader.class).loadIfEmpty();

@@ -33,11 +33,11 @@ public class ShiftOrginizer {
         Shift shift = newShifts[shiftNum];
         if (shift.isWorked(e.getUserName())) {
 //            System.out.println("[DEBUG] Employee already assigned to this shift");
-            throw new RuntimeException("This employee is already assigned to a different role in this shift.");
+            throw BusinessException.rule("This employee is already assigned to a different role in this shift.");
         } else if (shift.chosenForRole(role) == shift.getRequirements().get(role)){
 //            System.out.println("[DEBUG] Role requirements already met. Current count: " + shift.chosenForRole(role) +
 //                             ", Required: " + shift.getRequirements().get(role));
-            throw new RuntimeException("there is enough employees to this role");
+            throw BusinessException.rule("there is enough employees to this role");
         }
 //        System.out.println("[DEBUG] Adding employee to shift");
         shift.addAssignedEmployee(e.getUserName(), role, convertTimeToString(shift.getStart()), convertTimeToString(shift.getEnd()));
@@ -83,7 +83,7 @@ public class ShiftOrginizer {
     public void publishNextWeek(){
         for (Shift shift : newShifts){
             if (!shift.isValid()){
-                throw new RuntimeException("not match to HR requirements");
+                throw BusinessException.rule("not match to HR requirements");
             }
         }
         isPublished = true;
@@ -92,14 +92,14 @@ public class ShiftOrginizer {
     public ArrayList<Shift.AssignedEmployee> getDrivers(int shiftNum) {
         Shift shift = newShifts[shiftNum];
         if (shift == null) {
-            throw new RuntimeException("Shift not found for shift number: " + shiftNum);
+            throw BusinessException.notFound("Shift not found for shift number: " + shiftNum);
         }
         return shift.getDrivers();
     }
 
     public void SetAsCurrentWeek(){
         if (!isPublished){
-            throw new RuntimeException("you need to publish first");
+            throw BusinessException.rule("you need to publish first");
         }
 
         for (int i = 0; i<14; i++){
@@ -205,7 +205,7 @@ public class ShiftOrginizer {
     public void removeAvailableEmployee(Employee e, int shiftNum){
         Shift shift = newShifts[shiftNum];
         if (shift.isVacation()){
-            throw new RuntimeException("it's Vacation");
+            throw BusinessException.rule("it's Vacation");
         }
         shift.removeAvailableEmployee(e);
     }
@@ -213,7 +213,7 @@ public class ShiftOrginizer {
     public void addAvailableEmployee(Employee e, int shiftNum){
         Shift shift = newShifts[shiftNum];
         if (shift.isVacation()){
-            throw new RuntimeException("it's Vacation");
+            throw BusinessException.rule("it's Vacation");
         }
         shift.addAvailableEmployee(e);
     }
@@ -256,7 +256,7 @@ public class ShiftOrginizer {
         try {
             return time.toString();
         } catch (Exception e) {
-            throw new RuntimeException("failed to convert time to string");
+            throw BusinessException.rule("failed to convert time to string");
         }
     }
 
@@ -279,7 +279,7 @@ public class ShiftOrginizer {
                 return shift;
             }
         }
-        throw new RuntimeException("Shift not found in current week for today");
+        throw BusinessException.notFound("Shift not found in current week for today");
     }
 
 }

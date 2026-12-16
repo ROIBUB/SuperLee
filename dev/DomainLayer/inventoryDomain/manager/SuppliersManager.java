@@ -1,5 +1,7 @@
 package DomainLayer.inventoryDomain.manager;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import DomainLayer.inventoryDomain.inventory.Product;
 import DomainLayer.repository.inventoryRepo.SupplierProductDiscountRepository;
 import DomainLayer.repository.inventoryRepo.SupplierRepository;
@@ -12,6 +14,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Component
+@Transactional(rollbackFor = Exception.class)
 public class SuppliersManager {
 
     private final SupplierRepository supplierRepository;

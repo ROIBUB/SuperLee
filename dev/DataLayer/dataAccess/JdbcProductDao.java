@@ -126,4 +126,8 @@ public class JdbcProductDao implements ProductDao {
         );
     }
 
+    @Override
+    public void lock(int id) {
+        jdbc.queryForList("SELECT id FROM products WHERE id = ? FOR UPDATE", Integer.class, id);
+    }
 }

@@ -128,4 +128,10 @@ public class JdbcDeliveryRequestDao implements DeliveryRequestDao {
             }
         };
     }
+
+    @Override
+    public boolean assignIfWaiting(int branchId, int orderId) {
+        return jdbc.update("UPDATE deliveries.delivery_requests SET status = 'ASSIGNED' WHERE branch_id = ? AND order_id = ? AND status = 'WAIT'",
+                branchId, orderId) == 1;
+    }
 }

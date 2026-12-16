@@ -74,7 +74,7 @@ public class JdbcSaleOrderDao implements SaleOrderDao {
     @Override
     public List<SaleOrderDto> findByProductId(int productId) {
         String sql = "SELECT DISTINCT so.* FROM sale_orders so " +
-                "JOIN order_lines ol ON so.id = ol.order_id " +
+                "JOIN sale_order_lines ol ON so.order_id = ol.order_id " +
                 "WHERE ol.product_id = ?";
         return jdbc.query(sql, (rs, rowNum) -> mapRowToDto(rs), productId);
     }

@@ -1,5 +1,9 @@
 package DomainLayer;
 
+import DataLayer.DriverDao;
+
+import org.springframework.transaction.annotation.Transactional;
+
 import DTO.DeliveryRequestDto;
 import DomainLayer.repository.DeliveryRepository;
 import DomainLayer.repository.DeliveryRequestRepository;
@@ -13,6 +17,7 @@ import java.time.LocalTime;
 import java.util.*;
 
 @Component
+@Transactional(rollbackFor = Exception.class)
 public class DeliveryManager {
 
     private final DeliveryRepository deliveryRepository;
@@ -20,14 +25,19 @@ public class DeliveryManager {
     private final TruckManager truckManager;
     private final ShiftController shiftController;
     private final BranchController branchController;
+    private final ShiftPlanner shiftPlanner;
+    private final DriverDao driverDao;
 
     public DeliveryManager(DeliveryRepository deliveryRepository, DeliveryRequestRepository deliveryRequestRepository,
-                           TruckManager truckManager, ShiftController shiftController, BranchController branchController) {
+                           TruckManager truckManager, ShiftController shiftController, BranchController branchController,
+                           ShiftPlanner shiftPlanner, DriverDao driverDao) {
         this.deliveryRepository = deliveryRepository;
         this.deliveryRequestRepository = deliveryRequestRepository;
         this.truckManager = truckManager;
         this.shiftController = shiftController;
         this.branchController = branchController;
+        this.shiftPlanner = shiftPlanner;
+        this.driverDao = driverDao;
     }
 
     /** Trucks and drivers are booked for the week of the delivery. */
@@ -115,17 +125,10 @@ public class DeliveryManager {
 
 
 
-    // new function
-    private Shift.AssignedEmployee matchDriverToTruck(List<Shift.AssignedEmployee> drivers, Truck truck) {
-        String requiredRole = "Driver_" + truck.getRequiredLicense().name().toUpperCase();
-        for (Shift.AssignedEmployee driver : drivers) {
-            if (driver.getRole().equals(requiredRole)) {
-                return driver;
-            }
-        }
-        return null;
+    /** A driver may drive a truck only with exactly the licence the truck requires. */
+    private boolean mayDrive(String driver, Truck truck) {
+        return driverDao.findLicenses(driver).contains(truck.getRequiredLicense());
     }
-
 
     public Status canSetTruckForDelivery(int deliveryId, String licensePlate) throws Exception {
         Delivery delivery = getDeliveryById(deliveryId);
@@ -176,17 +179,12 @@ public class DeliveryManager {
         String newDriver = null;
         String driverName = delivery.getDriver();
         if (driverName != null) {
-            List<String> freeDrivers = deliveryRepository.getAvailableDrivers(delivery.getSource(), weekOf(delivery), delivery.getShiftID());
-            List<Shift.AssignedEmployee> shiftDrivers = shiftController
-                    .getDriversInShift(delivery.getSource(), weekOf(delivery), delivery.getShiftID());
-
-            if (matchDriverToTruck(shiftDrivers.stream().filter(d -> d.getName().equals(driverName)).toList(), truck) == null) {
-                Shift.AssignedEmployee qualified = matchDriverToTruck(
-                        shiftDrivers.stream().filter(d -> freeDrivers.contains(d.getName())).toList(), truck);
-                if (qualified == null) {
+            if (!mayDrive(driverName, truck)) {
+                newDriver = deliveryRepository.getAvailableDrivers(delivery.getSource(), weekOf(delivery), delivery.getShiftID())
+                        .stream().filter(driver -> mayDrive(driver, truck)).findFirst().orElse(null);
+                if (newDriver == null) {
                     return Status.driverMismatch;
                 }
-                newDriver = qualified.getName();
             }
         }
 
@@ -328,22 +326,13 @@ public class DeliveryManager {
     public void closeDelivery(int deliveryId) throws Exception {
         Delivery delivery = deliveryRepository.getDelivery(deliveryId);
 
-        String licenseType = delivery.getTruck().getRequiredLicense().toString().toUpperCase();
-        String sourceId = String.valueOf(delivery.getSource());
-        String shiftId = String.valueOf(delivery.getShiftID());
-        String role = "Driver" + "_" + licenseType;
-        shiftController.changeRequirement(sourceId, shiftId, role, "1");
+        LocalDate week = weekOf(delivery);
+        shiftPlanner.requireAtLeast(delivery.getSource(), week, delivery.getShiftID(), Role.DRIVER, 1);
 
-        shiftController.changeRequirement(sourceId, shiftId, "StoreKeeper", "1");
-
-        Set<Integer> destinationBranchIds = new HashSet<>();
-        for (OrderReport report : delivery.getOrdersReports()) {
-            if (report.getBranchId() != delivery.getSource()) {
-                destinationBranchIds.add(report.getBranchId());
-            }
-        }
-        for (int branchId : destinationBranchIds) {
-            shiftController.changeRequirement(String.valueOf(branchId), shiftId, "StoreKeeper", "1");
+        Set<Integer> branchIds = new HashSet<>(Set.of(delivery.getSource()));
+        delivery.getOrdersReports().forEach(order -> branchIds.add(order.getBranchId()));
+        for (int branchId : branchIds) {
+            shiftPlanner.requireAtLeast(branchId, week, delivery.getShiftID(), "StoreKeeper", 1);
         }
         delivery.setStatus(DeliveryStatus.locked);
 
@@ -396,6 +385,9 @@ public class DeliveryManager {
         if (t == null) {
             throw new DeliveryException("Truck not assigned");
         }
+        if (delivery.getDeliveryDate() != null && delivery.getDeliveryDate().isAfter(LocalDate.now())) {
+            throw new DeliveryException("The delivery is planned for " + delivery.getDeliveryDate());
+        }
         for (OrderReport report : delivery.getOrdersReports()) {
             DeliveryRequest req = deliveryRequestRepository.getSpecificDeliveryRequest(report.getBranchId(), report.getOrderId());
             if (!req.getStatus().equalsIgnoreCase("ASSIGNED")) {
@@ -435,6 +427,155 @@ public class DeliveryManager {
             deliveryRequestRepository.updateOrderStatus(order.getBranchId(), order.getOrderId(), "SENT");
         }
         return Status.success;
+    }
+
+    /** Holds the delivery until the end of the transaction, so its state cannot change in between. */
+    public Delivery lockDelivery(int deliveryId) throws Exception {
+        Delivery delivery = deliveryRepository.lockDelivery(deliveryId);
+        if (delivery == null) {
+            throw BusinessException.notFound("Delivery " + deliveryId + " not found");
+        }
+        return delivery;
+    }
+
+    public record OrderKey(int branchId, int orderId) {}
+
+    /**
+     * Plans a complete delivery in one step: orders, date, shift, truck and driver.
+     * The delivery starts at the source branch, so at least one order has to belong to it.
+     */
+    public int planDelivery(int sourceBranchId, LocalDate date, Shift.shiftType shiftType, List<OrderKey> orders,
+                            String licensePlate, String driver) throws Exception {
+        branchController.requireBranch(sourceBranchId);
+        LocalDate today = LocalDate.now();
+        LocalDate lastDay = Shift.currentWeekStart().plusDays(13);
+        if (date.isBefore(today) || date.isAfter(lastDay)) {
+            throw BusinessException.rule("A delivery can be planned from today until " + lastDay);
+        }
+        if (orders.stream().noneMatch(order -> order.branchId() == sourceBranchId)) {
+            throw BusinessException.rule("At least one order must belong to the branch the delivery starts from");
+        }
+
+        Delivery delivery = new Delivery();
+        delivery.setDeliveryDate(date);
+        delivery.setShiftID(date.getDayOfWeek().getValue() % 7 * 2 + (shiftType == Shift.shiftType.morning ? 0 : 1));
+        deliveryRepository.saveDelivery(delivery);
+        int deliveryId = delivery.getDeliveryID();
+        require(setSourceForDelivery(deliveryId, sourceBranchId));
+
+        // The first order of a delivery belongs to its source branch
+        List<OrderKey> sorted = orders.stream().distinct()
+                .sorted(Comparator.comparing((OrderKey order) -> order.branchId() != sourceBranchId)
+                        .thenComparing(OrderKey::branchId).thenComparing(OrderKey::orderId)).toList();
+        for (OrderKey order : sorted) {
+            addOrder(deliveryId, order.branchId(), order.orderId());
+        }
+        changeDriver(deliveryId, licensePlate, driver);
+        return deliveryId;
+    }
+
+    /** Adds an order and checks that the supplier delivers on that day and that the truck can still carry the load. */
+    public void addOrder(int deliveryId, int branchId, int orderId) throws Exception {
+        String name = "Order " + orderId + " of branch " + branchId;
+        Delivery delivery = getDeliveryById(deliveryId);
+        DeliveryRequest order = deliveryRequestRepository.getSpecificDeliveryRequest(branchId, orderId);
+        if (order == null) {
+            throw BusinessException.notFound(name + " does not exist");
+        }
+        if (!order.isDeliverableOn(delivery.getDeliveryDate())) {
+            throw BusinessException.rule(name + " cannot be delivered on " + delivery.getDeliveryDate() + ", its supplier does not supply on that day");
+        }
+        if (canAddOrderToDelivery(deliveryId, branchId, orderId) == Status.invalidOrderStatus) {
+            throw BusinessException.conflict(name + " is already on a delivery");
+        }
+        require(canAddOrderToDelivery(deliveryId, branchId, orderId));
+        require(addOrderToDelivery(deliveryId, branchId, orderId));
+        requireCapacity(getDeliveryById(deliveryId));
+    }
+
+    private void requireCapacity(Delivery delivery) {
+        Truck truck = delivery.getTruck();
+        if (truck != null && !truck.canCarry(delivery.getOrdersWeight())) {
+            throw overweight(truck, delivery.getOrdersWeight());
+        }
+    }
+
+    private static BusinessException overweight(Truck truck, double weight) {
+        return BusinessException.rule("%s can carry %.0f kg but the orders weigh %.0f kg".formatted(
+                truck.getLicensePlate(), truck.getMaxWeight() - truck.getTruckWeight(), weight));
+    }
+
+    /** Books the chosen truck and driver and releases the ones they replace. */
+    public void changeDriver(int deliveryId, String licensePlate, String driver) throws Exception {
+        Delivery delivery = getDeliveryById(deliveryId);
+        if (hasLeft(delivery)) {
+            throw BusinessException.conflict("The delivery has already left");
+        }
+        Truck truck = truckManager.findTruckByLicensePlate(licensePlate);
+        if (truck == null) {
+            throw BusinessException.notFound("Truck " + licensePlate + " does not exist");
+        }
+        if (!truck.canCarry(delivery.getOrdersWeight())) {
+            throw overweight(truck, delivery.getOrdersWeight());
+        }
+        LocalDate week = weekOf(delivery);
+        int shiftId = delivery.getShiftID();
+        if (shiftController.getDriversInShift(delivery.getSource(), week, shiftId).stream().noneMatch(d -> d.getName().equals(driver))) {
+            throw BusinessException.rule(driver + " does not work as a driver in this shift");
+        }
+        if (!mayDrive(driver, truck)) {
+            throw BusinessException.rule(driver + " does not hold the licence " + truck.getRequiredLicense() + " that " + licensePlate + " requires");
+        }
+        if (!truck.equals(delivery.getTruck())) {
+            if (!truckManager.bookTruck(licensePlate, week, shiftId, deliveryId)) {
+                throw BusinessException.conflict("Truck " + licensePlate + " is already booked in this shift");
+            }
+            releaseTruck(delivery);
+        }
+        if (!driver.equals(delivery.getDriver())) {
+            if (!deliveryRepository.bookDriver(delivery.getSource(), week, shiftId, driver)) {
+                throw BusinessException.conflict(driver + " already drives another delivery in this shift");
+            }
+            releaseDriver(delivery);
+        }
+        delivery.setTruck(truck);
+        delivery.setDriver(driver);
+        delivery.setStatus(DeliveryStatus.assignedDriver);
+        deliveryRepository.updateDelivery(delivery);
+    }
+
+    /** A delivery that has not left can be cancelled. Its orders wait for another delivery. */
+    public void cancelDelivery(int deliveryId) throws Exception {
+        Delivery delivery = getDeliveryById(deliveryId);
+        if (hasLeft(delivery)) {
+            throw BusinessException.conflict("Only a delivery that has not left can be cancelled");
+        }
+        for (OrderReport order : delivery.getOrdersReports()) {
+            deliveryRepository.deleteOrderReportById(order.getReportId());
+            deliveryRequestRepository.updateOrderStatus(order.getBranchId(), order.getOrderId(), "WAIT");
+        }
+        releaseTruck(delivery);
+        releaseDriver(delivery);
+        delivery.setStatus(DeliveryStatus.cancelled);
+        deliveryRepository.updateDelivery(delivery);
+    }
+
+    /** Turns an answer of the original rules into an error the API can explain. */
+    public static void require(Status status) {
+        switch (status) {
+            case success -> { }
+            case notFound, truckNotFound, itemNotFound -> throw BusinessException.notFound("Not found");
+            case overWeight -> throw BusinessException.rule("The orders are too heavy for the truck");
+            case truckUnavailable -> throw BusinessException.conflict("The truck is already booked in this shift");
+            case driverMismatch -> throw BusinessException.rule("No free driver of this shift holds the required licence");
+            case invalidOrderStatus -> throw BusinessException.conflict("The order is already on a delivery");
+            case sourceMismatch -> throw BusinessException.rule("The first order must belong to the branch the delivery starts from");
+            case cannotRemoveFirstSourceOrder -> throw BusinessException.rule("The first order of a delivery cannot be removed. Cancel the delivery instead");
+            case noOrders -> throw BusinessException.conflict("No order of this branch is on its way");
+            case ordersNotArrived -> throw BusinessException.conflict("Some orders have not arrived yet");
+            case noEstimates -> throw BusinessException.rule("There are no weight estimates yet");
+            default -> throw BusinessException.conflict("The delivery is not in a state that allows this");
+        }
     }
 
     public Status canReportArrival(int deliveryId, int branchId) throws Exception {
@@ -621,6 +762,9 @@ public class DeliveryManager {
     public Status addOrderToDelivery(int deliveryId, int branchId, int orderId) throws Exception {
         Delivery delivery = getDeliveryById(deliveryId);
         DeliveryRequest order = deliveryRequestRepository.getSpecificDeliveryRequest(branchId, orderId);
+        if (!deliveryRequestRepository.assignIfWaiting(branchId, orderId)) {
+            return Status.invalidOrderStatus;
+        }
 
         OrderReport report = new OrderReport(0, order.getSupplierId(), branchId, orderId, order.getTotalWeight(),
                 branchController.findBranchById(branchId).getShippingArea());
@@ -629,8 +773,6 @@ public class DeliveryManager {
 
 
         deliveryRepository.updateDelivery(delivery);
-
-        deliveryRequestRepository.updateOrderStatus(branchId, orderId, "ASSIGNED");
 
         return Status.success;
     }

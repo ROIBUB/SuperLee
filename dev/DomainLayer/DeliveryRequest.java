@@ -102,7 +102,8 @@ public class DeliveryRequest {
                 "\n----------------------------------------";
     }
 
-
-
-
+    /** The supplier has the goods ready from the order date on, and only on its supply days. */
+    public boolean isDeliverableOn(LocalDate date) {
+        return (orderDate == null || !orderDate.isAfter(date)) && suppliersSupplyDays.contains(date.getDayOfWeek());
+    }
 }

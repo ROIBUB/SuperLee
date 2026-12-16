@@ -1,5 +1,11 @@
 package DomainLayer.inventoryDomain.manager;
 
+import DomainLayer.inventoryDomain.inventory.LocationType;
+
+import DomainLayer.BusinessException;
+
+import org.springframework.transaction.annotation.Transactional;
+
 import DomainLayer.inventoryDomain.inventory.Item;
 import DomainLayer.inventoryDomain.inventory.Product;
 import DomainLayer.inventoryDomain.orders.OrderLine;
@@ -14,6 +20,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Component
+@Transactional(rollbackFor = Exception.class)
 public class SalesManager {
     private final SaleOrderRepository saleOrderRepository;
     private final ProductRepository productRepository;
@@ -42,6 +49,37 @@ public class SalesManager {
     public int addNewSale(LocalDate date){
         SaleOrder sale = new SaleOrder(date);
         saleOrderRepository.save(sale);
+        return sale.getOrderID();
+    }
+
+    /** Sells the given quantities from the shelves in one sale. The items that expire first are sold first. */
+    public int sell(Map<Integer, Integer> quantityByProduct) {
+        SaleOrder sale = new SaleOrder();
+        // Always lock in the same order, so two sales cannot wait for each other
+        for (Map.Entry<Integer, Integer> entry : new TreeMap<>(quantityByProduct).entrySet()) {
+            productRepository.lock(entry.getKey());
+            Product product = productRepository.findById(entry.getKey())
+                    .orElseThrow(() -> BusinessException.notFound("Product " + entry.getKey() + " does not exist"));
+            List<Item> shelf = itemRepository.findByProductId(entry.getKey()).stream()
+                    .filter(item -> item.getLocation() == LocationType.STORE)
+                    .filter(item -> item.getExpDate() == null || !item.getExpDate().isBefore(LocalDate.now()))
+                    .sorted(Comparator.comparing(Item::getExpDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                            .thenComparing(Item::getItemID)).toList();
+            int quantity = entry.getValue();
+            if (quantity < 1) {
+                throw BusinessException.rule("The quantity must be at least 1");
+            }
+            if (shelf.size() < quantity) {
+                throw BusinessException.conflict("Only " + shelf.size() + " units of " + product.getProductName() + " can be sold from the store");
+            }
+            sale.addOrderLine(product, quantity, product.getCurrentPrice());
+            for (Item item : shelf.subList(0, quantity)) {
+                sale.addToTotalCost(item.getBuyPrice());
+                productRepository.removeItemFromProduct(item.getItemID());
+            }
+        }
+        saleOrderRepository.save(sale);
+        saleOrderRepository.update(sale);
         return sale.getOrderID();
     }
 

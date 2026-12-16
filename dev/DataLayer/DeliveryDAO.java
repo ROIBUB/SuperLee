@@ -14,4 +14,6 @@ public interface DeliveryDAO {
     void delete(int deliveryId) throws SQLException;
     void updateDelivery(DeliveryDTO delivery) throws SQLException;
     void deleteNonCompletedDeliveries() throws SQLException;
+    /** Locks the row until the transaction ends. Returns false if it does not exist. */
+    boolean lock(int deliveryId) throws SQLException;
 }

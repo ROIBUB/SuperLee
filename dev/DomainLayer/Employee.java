@@ -133,9 +133,6 @@ public class Employee {
         return isLoggedIn;
     }
 
-    public boolean checkPassword(String input) {
-        return this.password.equals(input);
-    }
 
     public void addRole(String role) {
         if (!roles.contains(role)) {

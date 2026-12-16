@@ -60,7 +60,7 @@ public class JdbcSupplierDao implements SupplierDao {
 
         jdbc.update("DELETE FROM supplier_supply_days WHERE supplier_id = ?", dto.getSupplierId());
         jdbc.update("DELETE FROM supplier_product_prices WHERE supplier_id = ?", dto.getSupplierId());
-        jdbc.update("DELETE FROM supplier_discounts WHERE supplier_id = ?", dto.getSupplierId());
+        jdbc.update("DELETE FROM supplier_product_discount WHERE supplier_id = ?", dto.getSupplierId());
 
         saveSupplyDays(dto.getSupplierId(), dto.getSupplyDays());
         saveProductPrices(dto.getSupplierId(), dto.getProductPrices());

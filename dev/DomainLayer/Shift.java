@@ -88,12 +88,8 @@ public class Shift {
     private void initDefaultRequirements() {
         requirements.clear(); // ננקה קודם
         for (String role : Role.DEFAULT_ROLES) {
-            // הגדר 0 למחסנאי וכל סוגי הנהגים
-            if (role.equals("StoreKeeper") || 
-                role.equals("Driver_A") || 
-                role.equals("Driver_B") || 
-                role.equals("Driver_C") || 
-                role.equals("Driver_D")) {
+            // Store keepers and drivers are needed only when there is a delivery
+            if (role.equals("StoreKeeper") || role.equals(Role.DRIVER)) {
                 requirements.put(role, 0);
             } else {
                 requirements.put(role, 1);
@@ -270,7 +266,7 @@ public class Shift {
         
         // Check if we have available slots
         if (currentCount >= requiredCount && !isVacation) {
-            throw new RuntimeException("No more slots available for this role in this shift");
+            throw BusinessException.rule("No more slots available for this role in this shift");
         }
         
         AssignedEmployee e = new AssignedEmployee(name, role, convertStringToTime(start), convertStringToTime(end));
@@ -319,7 +315,7 @@ public class Shift {
         try {
             return LocalTime.parse(time);
         } catch (Exception e) {
-            throw new RuntimeException("invalid time format, must be 'HH:mm'");
+            throw BusinessException.rule("invalid time format, must be 'HH:mm'");
         }
     } // מומש
 
@@ -327,7 +323,7 @@ public class Shift {
         try {
             return time.toString();
         } catch (Exception e) {
-            throw new RuntimeException("failed to convert time to string");
+            throw BusinessException.rule("failed to convert time to string");
         }
     }
 
@@ -335,8 +331,7 @@ public class Shift {
         ArrayList<AssignedEmployee> drivers = new ArrayList<>();
         for (AssignedEmployee employee : employees) {
             String role = employee.getRole();
-            if (role.equals("Driver_A") || role.equals("Driver_B") ||
-                    role.equals("Driver_C") || role.equals("Driver_D")) {
+            if (role.equals(Role.DRIVER)) {
                 drivers.add(employee);
             }
         }

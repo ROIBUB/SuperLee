@@ -70,6 +70,11 @@ public class DeliveryRequestRepository {
     }
 
 
+    /** Returns false if the order is no longer waiting, for example because another manager took it. */
+    public boolean assignIfWaiting(int branchId, int orderId) {
+        return dao.assignIfWaiting(branchId, orderId);
+    }
+
     private DeliveryRequestDto toDto(DeliveryRequest request) {
         String daysStr = request.getSuppliersSupplyDays().stream().map(DayOfWeek::name).collect(Collectors.joining(","));
 

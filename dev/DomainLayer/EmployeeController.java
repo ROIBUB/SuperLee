@@ -1,5 +1,13 @@
 package DomainLayer;
 
+import java.util.Set;
+
+import java.util.Collection;
+
+import DataLayer.DriverDao;
+
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -17,27 +25,33 @@ import java.sql.SQLException;
 
 // This class is designed to centralize the business logic related to employees.
 @Component
+@Transactional(rollbackFor = Exception.class)
 public class EmployeeController {
     private final EmployeeRepository employeeRepository;
     private final BranchRepository branchRepository;
     private final RoleDAO roleDAO;
     private final EmployeeAvailabilityDAO availabilityDAO;
+    private final DriverDao driverDao;
 
     public EmployeeController(EmployeeRepository employeeRepository, BranchRepository branchRepository,
-                              RoleDAO roleDAO, EmployeeAvailabilityDAO availabilityDAO) {
+                              RoleDAO roleDAO, EmployeeAvailabilityDAO availabilityDAO, DriverDao driverDao) {
         this.employeeRepository = employeeRepository;
         this.branchRepository = branchRepository;
         this.roleDAO = roleDAO;
         this.availabilityDAO = availabilityDAO;
+        this.driverDao = driverDao;
     }
 
     public void login(String userName, String password){
         Employee e = getEmployee(userName);
         if (e == null){
-            throw new RuntimeException("User does not exist");
+            throw BusinessException.notFound("User does not exist");
         } else {
-            if (!e.checkPassword(password)){
-                throw new RuntimeException("Incorrect password");
+            if (e.getFiredDate() != null) {
+                throw BusinessException.rule("This account is no longer active");
+            }
+            if (!PasswordHasher.matches(password, e.getPassword())){
+                throw BusinessException.rule("Incorrect password");
             }
             e.setIsLoggedIn(true);
             employeeRepository.updateEmployee(e);
@@ -47,10 +61,10 @@ public class EmployeeController {
     public void logout(String userName){
         Employee e = getEmployee(userName);
         if (e == null){
-            throw new RuntimeException("User does not exist");
+            throw BusinessException.notFound("User does not exist");
         }
         if (!e.getIsLoggedIn()){
-            throw new RuntimeException("You can't logout if you're not logged in.");
+            throw BusinessException.rule("You can't logout if you're not logged in.");
         }
         e.setIsLoggedIn(false);
         employeeRepository.updateEmployee(e);
@@ -59,22 +73,84 @@ public class EmployeeController {
     public void changePassword(String userName, String newPassword){
         Employee e = getEmployee(userName);
         if (e == null){
-            throw new RuntimeException("User does not exist");
+            throw BusinessException.notFound("User does not exist");
         }
         if (!e.getIsLoggedIn()){
-            throw new RuntimeException("You can't change your password if you're not logged in.");
+            throw BusinessException.rule("You can't change your password if you're not logged in.");
         }
-        e.setPassword(newPassword);
+        setPassword(e, newPassword);
+    }
+
+    private void setPassword(Employee e, String newPassword) {
+        if (newPassword == null || newPassword.isBlank()) {
+            throw BusinessException.rule("Please enter a password");
+        }
+        e.setPassword(PasswordHasher.hash(newPassword));
         employeeRepository.updateEmployee(e);
+    }
+
+    /** Changes the password after checking the current one. */
+    public void changePassword(String userName, String currentPassword, String newPassword) {
+        Employee e = requireActive(userName);
+        if (!PasswordHasher.matches(currentPassword, e.getPassword())) {
+            throw BusinessException.rule("The current password is not correct");
+        }
+        setPassword(e, newPassword);
+    }
+
+    private Employee requireActive(String userName) {
+        Employee e = employeeRepository.findByUserName(userName);
+        if (e == null) {
+            throw BusinessException.notFound("Employee not found: " + userName);
+        }
+        if (e.getFiredDate() != null) {
+            throw BusinessException.rule("The employee no longer works here");
+        }
+        return e;
+    }
+
+    public Set<LicenseType> getLicenses(String userName) {
+        return driverDao.findLicenses(userName);
+    }
+
+    /** Licences belong to drivers only. Every licence has to be listed, because none includes another. */
+    public void setLicenses(String userName, Collection<LicenseType> licenses) {
+        Employee e = requireActive(userName);
+        if (!licenses.isEmpty() && !e.getRoles().contains(Role.DRIVER)) {
+            throw BusinessException.rule("Only an employee with the role Driver can hold driving licences");
+        }
+        driverDao.replaceLicenses(userName, licenses);
+    }
+
+    public void removeRoleFromEmployee(String userName, String role) {
+        Employee e = requireActive(userName);
+        if (!e.getRoles().contains(role)) {
+            throw BusinessException.notFound("The employee does not have the role " + role);
+        }
+        if (e.getRoles().size() == 1) {
+            throw BusinessException.rule("An employee needs at least one role");
+        }
+        try {
+            roleDAO.removeRoleFromEmployee(userName, role);
+        } catch (SQLException ex) {
+            throw new RuntimeException("Failed to remove role from employee", ex);
+        }
+        if (role.equals(Role.DRIVER)) {
+            driverDao.replaceLicenses(userName, List.of());
+        }
+        if (role.equals("ShiftManager")) {
+            e.setShiftManager(false);
+            employeeRepository.updateEmployee(e);
+        }
     }
 
     public int daysLeftForContract(String userName){
         Employee e = getEmployee(userName);
         if (e == null){
-            throw new RuntimeException("User does not exist");
+            throw BusinessException.notFound("User does not exist");
         }
         if (!e.getIsLoggedIn()){
-            throw new RuntimeException("You must login");
+            throw BusinessException.rule("You must login");
         }
         LocalDate end = e.getEndContract();
         LocalDate start = LocalDate.now();
@@ -84,10 +160,10 @@ public class EmployeeController {
     public void addRoleToEmployee(String employeeName, String role){
         Employee e = getEmployee(employeeName);
         if (e == null){
-            throw new RuntimeException("Employee does not exist in the system.");
+            throw BusinessException.notFound("Employee does not exist in the system.");
         }
         if (!checkIfValidRole(role)){
-            throw new RuntimeException("Invalid role, This role does not exist in the system.");
+            throw BusinessException.notFound("Invalid role, This role does not exist in the system.");
         }
         try {
             if (role.equals("ShiftManager")){
@@ -110,26 +186,26 @@ public class EmployeeController {
     public void hireEmployee(String BID, String employeeName, String bankAccount, String role , String enterPassword,int salary){
         Employee e = getEmployee(employeeName);
         if (e != null){
-            throw new RuntimeException("A user with this name already exists.");
+            throw BusinessException.rule("A user with this name already exists.");
         }
         if (!checkIfValidUserName(employeeName)){
-            throw new RuntimeException("UserName cannot include white spaces");
+            throw BusinessException.rule("UserName cannot include white spaces");
         }
         if (!checkIfValidRole(role)){
-            throw new RuntimeException("invalid role, This role does not exist in the system.");
+            throw BusinessException.notFound("invalid role, This role does not exist in the system.");
         }
         if (salary < 34){
-            throw new RuntimeException("Invalid salary, the entered salary is less than the legal minimum wage.");
+            throw BusinessException.rule("Invalid salary, the entered salary is less than the legal minimum wage.");
         }
         if (enterPassword.isEmpty()){
-            throw new RuntimeException("Please enter a password");
+            throw BusinessException.rule("Please enter a password");
         }
         int bid = convertStringToInt(BID);
         Branch branch = branchRepository.findById(bid);
         if (branch == null) {
-            throw new RuntimeException("Branch not found");
+            throw BusinessException.notFound("Branch not found");
         }
-        Employee employee = new Employee(branch, employeeName, bankAccount,salary,enterPassword);
+        Employee employee = new Employee(branch, employeeName, bankAccount, salary, PasswordHasher.hash(enterPassword));
         employeeRepository.addEmployee(employee);
         addRoleToEmployee(employeeName, role);
     }
@@ -137,7 +213,10 @@ public class EmployeeController {
     public String fireEmployee(String employeeName){
         Employee e = getEmployee(employeeName);
         if (e == null){
-            throw new RuntimeException("userName isn't exist");
+            throw BusinessException.notFound("userName isn't exist");
+        }
+        if (e.getFiredDate() != null) {
+            throw BusinessException.rule("The employee was already dismissed");
         }
         e.setEndContract(LocalDate.now());
         e.setFiredDate(LocalDate.now());
@@ -152,9 +231,12 @@ public class EmployeeController {
     public void changeEmployeeHourly(String employeeName, String newHourlySalary){
         Employee e = getEmployee(employeeName);
         if (e == null){
-            throw new RuntimeException("userName isn't exist");
+            throw BusinessException.notFound("userName isn't exist");
         }
         int newSalary = convertStringToInt(newHourlySalary);
+        if (newSalary < 34){
+            throw BusinessException.rule("Invalid salary, the entered salary is less than the legal minimum wage.");
+        }
         e.setHourlySalary(newSalary);
         employeeRepository.updateEmployee(e);
     }
@@ -162,9 +244,12 @@ public class EmployeeController {
     public void extendContract(String employeeName, String endContractDate){
         Employee e = getEmployee(employeeName);
         if (e == null){
-            throw new RuntimeException("userName isn't exist");
+            throw BusinessException.notFound("userName isn't exist");
         }
         LocalDate date = stringToDateOrException(endContractDate);
+        if (e.getFiredDate() != null || !date.isAfter(LocalDate.now())) {
+            throw BusinessException.rule("A contract can be extended only for an active employee and to a future date");
+        }
         e.setEndContract(date);
         employeeRepository.updateEmployee(e);
     }
@@ -187,7 +272,7 @@ public class EmployeeController {
                     }
                 }
             } catch (SQLException e) {
-                System.err.println("[ERROR] Failed to load employee availability from DB: " + e.getMessage());
+                throw new RuntimeException("Failed to load employee availability", e);
             }
         }
         return emp;
@@ -200,23 +285,23 @@ public class EmployeeController {
     public void getInOrKickOut(String userName){
         Employee e = getEmployee(userName);
         if (e == null){
-            throw new RuntimeException("User doesn't exist");
+            throw BusinessException.notFound("User doesn't exist");
         }
         if (!e.getIsLoggedIn()){
-            throw new RuntimeException("not logged in");
+            throw BusinessException.rule("not logged in");
         }
     }
 
     public void HR_Or_KickOut(String userName){
         Employee e = getEmployee(userName);
         if (e == null){
-            throw new RuntimeException("User does not exist");
+            throw BusinessException.notFound("User does not exist");
         }
         if (!e.isHrManager() && !e.getRoles().contains("HR")){
-            throw new RuntimeException("you are not HR");
+            throw BusinessException.rule("you are not HR");
         }
         if (!e.getIsLoggedIn()){
-            throw new RuntimeException("hello HR Manager, please login to the system");
+            throw BusinessException.rule("hello HR Manager, please login to the system");
         }
     }
 
@@ -238,10 +323,10 @@ public class EmployeeController {
 
     public void createRole(String role) {
         if (role == null || role.isBlank()) {
-            throw new RuntimeException("Role name cannot be empty");
+            throw BusinessException.rule("Role name cannot be empty");
         }
         if (checkIfValidRole(role)) {
-            throw new RuntimeException("This role already exists");
+            throw BusinessException.rule("This role already exists");
         }
         try {
             roleDAO.addRole(role);
@@ -254,7 +339,7 @@ public class EmployeeController {
         int bid = convertStringToInt(BID);
         Branch branch = branchRepository.findById(bid);
         if (branch == null) {
-            throw new RuntimeException("illegal BID");
+            throw BusinessException.rule("illegal BID");
         }
     }
 
@@ -263,7 +348,7 @@ public class EmployeeController {
         try{
             s = Integer.parseInt(shift);
         }catch (RuntimeException e){
-            throw new RuntimeException("invalid value, you must provide a number");
+            throw BusinessException.rule("invalid value, you must provide a number");
         }
         return s;
     }
@@ -277,7 +362,7 @@ public class EmployeeController {
         try {
             return LocalDate.parse(date, formatter);
         } catch (Exception e) {
-            throw new RuntimeException("Invalid date format. Please use yyyy-MM-dd format.");
+            throw BusinessException.rule("Invalid date format. Please use yyyy-MM-dd format.");
         }
     }
 

@@ -7,12 +7,21 @@ public class Truck {
     private double maxWeight;
     private String model;
 
+    /** The licence that trucks of this weight usually need. Used as the suggestion for a new truck. */
+    public static LicenseType usualLicense(double maxWeight) {
+        return maxWeight < 12000 ? LicenseType.A : LicenseType.C1;
+    }
+
     public Truck(String licensePlate, double truckWeight, double maxWeight, String model) {
+        this(licensePlate, usualLicense(maxWeight), truckWeight, maxWeight, model);
+    }
+
+    public Truck(String licensePlate, LicenseType requiredLicense, double truckWeight, double maxWeight, String model) {
         if (truckWeight < 0 || maxWeight < 0) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("A truck cannot have a negative weight");
         }
 
-        this.requiredLicense = (maxWeight < 12000) ? LicenseType.A : LicenseType.C1;
+        this.requiredLicense = requiredLicense;
         this.licensePlate = licensePlate;
         this.truckWeight = truckWeight;
         this.maxWeight = maxWeight;
@@ -69,6 +78,7 @@ public class Truck {
     public static Truck fromDTO(DTO.TruckDTO dto) {
         return new Truck(
                 dto.licensePlate(),
+                LicenseType.valueOf(dto.requiredLicense()),
                 dto.truckWeight(),
                 dto.maxWeight(),
                 dto.model()

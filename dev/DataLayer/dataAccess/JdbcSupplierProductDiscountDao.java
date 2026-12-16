@@ -31,7 +31,7 @@ public class JdbcSupplierProductDiscountDao implements SupplierProductDiscountDa
         return jdbc.query(sql, (rs, rowNum) -> new SupplierProductDiscountDto(
                 rs.getInt("supplier_id"),
                 rs.getInt("product_id"),
-                rs.getInt("min_quantity"),
+                rs.getInt("min_quantity_for_discount"),
                 rs.getDouble("discount_percent")
         ), productId);
     }

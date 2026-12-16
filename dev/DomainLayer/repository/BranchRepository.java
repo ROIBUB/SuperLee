@@ -1,5 +1,7 @@
 package DomainLayer.repository;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+
 import org.springframework.context.annotation.Lazy;
 
 import org.springframework.stereotype.Repository;
@@ -344,5 +346,15 @@ public class BranchRepository {
         } catch (SQLException e) {
             throw new RuntimeException("Failed to load branches from DB", e);
         }
+    }
+
+    /** Whether the employees of the branch may still change their availability for next week. */
+    public boolean isAvailabilityOpen(int branchId) {
+        return Boolean.TRUE.equals(new JdbcTemplate(dataSource).queryForObject(
+                "SELECT availability_open FROM employees.branches WHERE branch_id = ?", Boolean.class, branchId));
+    }
+
+    public void setAvailabilityOpen(int branchId, boolean open) {
+        new JdbcTemplate(dataSource).update("UPDATE employees.branches SET availability_open = ? WHERE branch_id = ?", open, branchId);
     }
 }

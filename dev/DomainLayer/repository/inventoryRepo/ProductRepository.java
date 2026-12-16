@@ -79,10 +79,9 @@ public class ProductRepository {
         productDao.update(toDto(product));
     }
 
-    public void checkStockAndNotify(Product product) {
-        if (product.isMinQuantity()) {
-            System.out.println(" Attention : Product " + product.getProductName() + " is below minimum stock level!");
-        }
+    /** Holds the product until the transaction ends, so its stock counters are changed one at a time. */
+    public void lock(int productId) {
+        productDao.lock(productId);
     }
 
     public void save(Product product) {
@@ -123,6 +122,7 @@ public class ProductRepository {
         List<Discount> active = discountRepository.findActive();
 
         for (Discount d : active) {
+            if (d.getEndDate().isBefore(date)) continue; // expired, but not removed yet
             if (d.getTargetType() == DiscountTargetType.CATEGORY ) {
                 List<Integer> leafs = categoryRepository.getCategoryLeafIDByID(d.getTargetId());
                 for (int id : leafs) {
@@ -130,7 +130,7 @@ public class ProductRepository {
                         newPrice = d.applyDiscount(newPrice);
                 }
             }
-            else {
+            else if (d.getTargetId() == productID) {
                 newPrice = d.applyDiscount(newPrice);
             }
         }
@@ -150,6 +150,7 @@ public class ProductRepository {
     }
 
     public boolean addItemToProduct(Item item) {
+        lock(item.getProductID());
         itemRepository.save(item);
 
         Product product = findById(item.getProductID()).orElse(null);
@@ -165,14 +166,13 @@ public class ProductRepository {
     public boolean removeItemFromProduct(int itemID) {
         Item item = itemRepository.findById(itemID).orElse(null);
         if (item == null) return false;
-
+        lock(item.getProductID());
         Product product = findById(item.getProductID()).orElse(null);
         if (product == null) return false;
 
         Item removed = product.removeItemFromProduct(itemID);
         if (removed == null) return false;
         update(product);
-        checkStockAndNotify(product);
 
         itemRepository.delete(itemID);
 
