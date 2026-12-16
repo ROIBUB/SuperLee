@@ -2,6 +2,7 @@ package config;
 
 import DataLayer.BranchDataSource;
 import com.zaxxer.hikari.HikariDataSource;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,6 +20,7 @@ import javax.sql.DataSource;
 public class DataSourceConfig {
 
     @Bean
+    @ConfigurationProperties("spring.datasource.hikari")
     HikariDataSource connectionPool(DataSourceProperties properties) {
         return properties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
     }

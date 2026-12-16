@@ -9,7 +9,8 @@ spring:
     # A variable name in the .env file does not activate a profile on its own
     active: ${SPRING_PROFILES_ACTIVE:}
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:superlee}
+    # DB_URL_PARAMS adds driver settings, for example TLS with certificate verification for a cloud database
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:superlee}${DB_URL_PARAMS:}
     username: ${DB_USER:superlee}
     password: ${DB_PASSWORD:}
     hikari:

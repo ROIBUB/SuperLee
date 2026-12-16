@@ -118,7 +118,7 @@ flowchart LR
 
 | Suite | Tests | Covers |
 | --- | --- | --- |
-| Backend (`./mvnw verify`, needs Docker) | 105 | Business rules, API security, concurrency, demo reset, reverse proxy |
+| Backend (`./mvnw verify`, needs Docker) | 106 | Business rules, API security, concurrency, demo reset, reverse proxy |
 | Components (`cd frontend && npm test`) | 26 | Forms, tables, date picker, delivery wizard, scheduler, login |
 | Browser (`cd frontend && npm run e2e`) | 14 | The supply flow, shifts with drag and drop, roles, session expiry, network errors |
 
@@ -172,7 +172,7 @@ docker compose -f compose.yaml -f deploy/local-https/compose.tls.yaml up --build
 ```
 
 Then open <https://localhost:8443> (the browser warns about the local certificate).
-For a server see [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md).
+For Azure or a server see [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md).
 
 ## 13. Demo accounts
 
@@ -188,7 +188,7 @@ With the default `demo` profile choose **Explore Demo** and pick a role; no pass
 | `yael.mizrahi` | Store keeper |
 | `omer.shapiro` | Cashier |
 
-The demo data is restored every night (`DEMO_RESET_CRON`). Never put real data into a demo installation.
+The demo data is restored every night (`DEMO_RESET_CRON`), or at the next start if the server was asleep. Never put real data into a demo installation.
 For real use set `SPRING_PROFILES_ACTIVE=prod` with `JWT_SECRET`, `ADMIN_USERNAME` and `ADMIN_PASSWORD`:
 there is then no demo data, no demo login and no published API description.
 

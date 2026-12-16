@@ -26,7 +26,7 @@
 
 | Check | Result |
 | --- | --- |
-| Backend tests | 105 passed |
+| Backend tests | 106 passed |
 | Component tests | 26 passed |
 | Browser tests (fresh isolated stack) | 14 passed |
 | Type check, lint, production build | No errors |
@@ -41,13 +41,21 @@
 Not tested: touch drag on a real device (a touch sensor with a press delay is configured), screen
 readers, load and performance, the server deployment files, GitHub Actions on GitHub.
 
+## Azure preparation (later on 2026-12-16)
+
+Client and API as two containers of one Azure Container App, TLS verified connection to PostgreSQL, a demo
+restore that also happens after sleeping, a manual deployment workflow and a Bicep file. Found and fixed on
+the way: the connection pool settings in `application.yml` were never applied. The layout was rehearsed
+locally and all 14 browser tests passed on it; nothing was run on Azure. Details:
+[docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md).
+
 ## Readiness
 
 | Target | Ready |
 | --- | --- |
 | Private GitHub repository | After a decision about the e-mail address in the history |
-| Public GitHub repository | Also needs the team's consent for credits and licence |
-| Live demo | Configuration prepared; needs a server, a domain and a first real deployment |
+| Public GitHub repository | After the private repository is checked; no licence file by decision |
+| Live demo | Azure files prepared and tested on a local copy of the layout; needs the portal steps and a first real deployment |
 
 ## Documents
 

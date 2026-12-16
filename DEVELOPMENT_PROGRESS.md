@@ -78,3 +78,9 @@ Interview and resume documents are private and live outside the repository (`../
 - [x] 22 docs/GITHUB_PUBLICATION_GUIDE.md  - [x] 23 docs/DEPLOYMENT_GUIDE.md and config files
 - [x] 24 private INTERVIEW_PREPARATION.md (Hebrew)  - [x] 25 private resume bullets (5 targets x 3)
 - [x] 28 PORTFOLIO_READINESS_REPORT.md and Hebrew summary (13 items)
+
+## GitHub and Azure preparation (2026-12-16)
+- [x] Azure layout (Container Apps with nginx and API, PostgreSQL over verified TLS), rehearsed locally
+- [x] Demo restore after sleeping, pool settings applied, manual deploy workflow, Bicep, guide
+- [x] Backup of the Git history outside the project; upload plan kept privately
+- [ ] Owner: author e-mail decision, private repository and push, Azure portal steps, first deployment

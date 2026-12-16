@@ -10,7 +10,10 @@ import org.springframework.util.StreamUtils;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Fills an empty database with fictitious demo data and restores it when the demo is reset.
@@ -35,6 +38,11 @@ public class DemoDataLoader {
         load();
         jdbc.update("INSERT INTO operations.demo_marker DEFAULT VALUES");
         return true;
+    }
+
+    /** When the demo data was last loaded, or nothing if the demo did not create this database. */
+    public Optional<Instant> loadedAt() {
+        return jdbc.queryForList("SELECT loaded_at FROM operations.demo_marker", Timestamp.class).stream().map(Timestamp::toInstant).findFirst();
     }
 
     private void load() {

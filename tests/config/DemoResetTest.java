@@ -37,6 +37,24 @@ class DemoResetTest {
         assertTrue(count("SELECT COUNT(*) FROM operations.activity_log") > 0);
     }
 
+    @Autowired
+    private DomainLayer.ShiftController shiftController;
+
+    // A server that scales to zero is not running at the time of the schedule
+    @Test
+    void aMissedRestoreHappensAtStartupAndOnlyThen() {
+        DemoReset daily = new DemoReset(loader, shiftController,
+                new ServiceLayer.account.DemoProperties(true, true, false, "0 0 4 * * *", java.util.List.of()));
+        jdbc.update("UPDATE employees.branches SET city = 'Changed' WHERE branch_id = 0");
+
+        daily.restoreIfMissed(java.time.ZonedDateTime.now());
+        assertEquals(1, count("SELECT COUNT(*) FROM employees.branches WHERE city = 'Changed'"));
+
+        jdbc.update("UPDATE operations.demo_marker SET loaded_at = now() - interval '2 days'");
+        daily.restoreIfMissed(java.time.ZonedDateTime.now());
+        assertEquals(0, count("SELECT COUNT(*) FROM employees.branches WHERE city = 'Changed'"));
+    }
+
     @Test
     void aDatabaseThatTheDemoDidNotCreateIsNeverDeleted() {
         jdbc.update("DELETE FROM operations.demo_marker");
