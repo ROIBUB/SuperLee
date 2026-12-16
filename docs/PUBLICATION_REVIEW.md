@@ -5,7 +5,7 @@ Reviewed on 2026-12-16. Nothing was pushed or published.
 | Check | Result |
 | --- | --- |
 | Secrets in current files | gitleaks, run locally without network (2026-12-16): one finding, in the local `.env`, which is ignored and was never committed |
-| Secrets in the Git history | gitleaks, run locally without network (2026-12-16): 39 commits, no findings |
+| Secrets in the Git history | gitleaks, run locally without network (2026-12-16): all 41 commits of that time, no findings |
 | E-mail addresses and 9 digit ID numbers in tracked files | An earlier search found none. |
 | Hard-coded credentials | Demo data only: the `admin` demo password is `admin`, and the academic test accounts have passwords equal to their original user names. |
 | Git history authors | **Open:** all commits carry the author's university e-mail address. |
