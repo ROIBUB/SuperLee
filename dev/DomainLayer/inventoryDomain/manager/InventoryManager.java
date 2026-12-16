@@ -141,6 +141,8 @@ public class InventoryManager {
             product.addPriceEntry(historyEntry);
             priceHistoryRepository.save(historyEntry);
             productRepository.update(product);
+            // A running discount also applies to the new price
+            productRepository.recalculatePriceForProduct(productId, LocalDate.now());
             return true;
         }
         return false;

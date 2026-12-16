@@ -1,3 +1,10 @@
+# Tests never depend on the local .env file
 superlee:
   demo:
     load-data: false # every test loads the data itself
+    showcase: false
+    login-enabled: false
+    reset-cron: "-"
+  security:
+    jwt-secret: ""
+    secure-cookies: true

@@ -1,0 +1,62 @@
+# name in demo_data.sql,name in the demo,full name of a person
+e_1_b0_StoreManager,maya.cohen,Maya Cohen
+Hr_0,noa.levi,Noa Levi
+DriverManager_0,amir.haddad,Amir Haddad
+e_1_b0_WarehouseManager,daniel.katz,Daniel Katz
+e_1_b0_StoreKeeper,yael.mizrahi,Yael Mizrahi
+e_2_b0_StoreKeeper,roni.azulay,Roni Azulay
+e_3_b0_StoreKeeper,tomer.dayan,Tomer Dayan
+e_1_b0_Cashier,omer.shapiro,Omer Shapiro
+e_2_b0_Cashier,lina.khoury,Lina Khoury
+e_3_b0_Cashier,adi.peretz,Adi Peretz
+e_1_b0_ShiftManager,ido.bar-lev,Ido Bar-Lev
+e_2_b0_ShiftManager,rana.saleh,Rana Saleh
+e_3_b0_ShiftManager,michal.gross,Michal Gross
+e_1_b0_Driver_A,yossi.malka,Yossi Malka
+e_2_b0_Driver_A,karim.nasser,Karim Nasser
+e_3_b0_Driver_A,dana.ohana,Dana Ohana
+e_1_b0_Driver_B,boris.levin,Boris Levin
+e_2_b0_Driver_B,hila.sasson,Hila Sasson
+e_3_b0_Driver_B,uri.tal,Uri Tal
+e_1_b0_Driver_C,moshe.edri,Moshe Edri
+e_2_b0_Driver_C,sami.odeh,Sami Odeh
+e_3_b0_Driver_C,keren.vaknin,Keren Vaknin
+e_1_b0_Driver_D,alex.brodsky,Alex Brodsky
+e_2_b0_Driver_D,nir.hazan,Nir Hazan
+e_3_b0_Driver_D,orly.shalev,Orly Shalev
+e_1_b1_StoreManager,eitan.rosen,Eitan Rosen
+Hr_1,tal.friedman,Tal Friedman
+DriverManager_1,shira.golan,Shira Golan
+e_1_b1_WarehouseManager,nadav.weiss,Nadav Weiss
+e_1_b1_StoreKeeper,gal.ben-ami,Gal Ben-Ami
+e_2_b1_StoreKeeper,layla.mansour,Layla Mansour
+e_3_b1_StoreKeeper,itay.segal,Itay Segal
+e_1_b1_Cashier,mor.avital,Mor Avital
+e_2_b1_Cashier,yarden.koren,Yarden Koren
+e_3_b1_Cashier,samir.abbas,Samir Abbas
+e_1_b1_ShiftManager,liat.stern,Liat Stern
+e_2_b1_ShiftManager,oren.harel,Oren Harel
+e_3_b1_ShiftManager,dina.volkov,Dina Volkov
+e_1_b1_Driver_A,avi.biton,Avi Biton
+e_2_b1_Driver_A,nour.hamdan,Nour Hamdan
+e_3_b1_Driver_A,guy.elbaz,Guy Elbaz
+e_1_b1_Driver_B,ronit.amar,Ronit Amar
+e_2_b1_Driver_B,igor.petrov,Igor Petrov
+e_3_b1_Driver_B,shay.navon,Shay Navon
+e_1_b1_Driver_C,fadi.zoabi,Fadi Zoabi
+e_2_b1_Driver_C,merav.lavi,Merav Lavi
+e_3_b1_Driver_C,dor.asher,Dor Asher
+e_1_b1_Driver_D,pavel.zak,Pavel Zak
+e_2_b1_Driver_D,sivan.tzur,Sivan Tzur
+e_3_b1_Driver_D,rami.dabah,Rami Dabah
+TEST,lior.baron,Lior Baron
+FIRE_HIM,zvi.kaplan,Zvi Kaplan
+FIRE,hagar.even,Hagar Even
+TRUCK1,71-204-38,
+TRUCK2,71-205-38,
+TRUCK3,82-310-41,
+TRUCK4,82-311-41,
+TRUCK5,73-118-52,
+TRUCK6,73-119-52,
+TRUCK7,85-402-67,
+TRUCK8,85-403-67,

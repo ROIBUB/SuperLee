@@ -21,6 +21,7 @@ CREATE TABLE operations.notifications (
     title text NOT NULL,
     message text NOT NULL,
     link text NOT NULL,
+    amount integer NOT NULL DEFAULT 1,
     created_at timestamptz NOT NULL DEFAULT now(),
     resolved_at timestamptz
 );

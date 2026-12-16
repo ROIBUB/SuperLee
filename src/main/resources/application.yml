@@ -16,11 +16,16 @@ spring:
       connection-timeout: 10000
   flyway:
     default-schema: public
-  mvc:
-    problemdetails:
-      enabled: true
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS:true}
+  swagger-ui:
+    operations-sorter: method
 
 server:
+  # "framework" behind a reverse proxy that sets the X-Forwarded headers
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
   port: ${SERVER_PORT:8081}
   shutdown: graceful
   error:
@@ -41,6 +46,24 @@ superlee:
   demo:
     # Fills an empty database with fictitious data
     load-data: ${DB_DEMO_DATA:false}
+    showcase: ${DEMO_SHOWCASE:${DB_DEMO_DATA:false}}
+    # Lets visitors choose a role instead of entering a password
+    login-enabled: ${DEMO_LOGIN:false}
+    # Restores the demo data regularly, for example "0 0 4 * * *". "-" means never
+    reset-cron: ${DEMO_RESET_CRON:-}
+    accounts:
+      - { key: admin, label: Administrator, username: admin, description: "All business modules of the Be'er Sheva branch and the chain" }
+      - { key: store-manager, label: Store Manager, username: maya.cohen, description: "Products, prices, stock, suppliers, orders and sales" }
+      - { key: hr-manager, label: HR Manager, username: noa.levi, description: "Employees, roles and weekly schedules" }
+      - { key: transport-manager, label: Transport Manager, username: amir.haddad, description: "Deliveries, trucks and drivers" }
+      - { key: warehouse-manager, label: Warehouse Manager, username: daniel.katz, description: "Purchase orders, suppliers and shortages" }
+      - { key: store-keeper, label: Store Keeper, username: yael.mizrahi, description: "Receiving goods and moving stock" }
+      - { key: cashier, label: Cashier, username: omer.shapiro, description: "Sales and product prices" }
+  security:
+    jwt-secret: ${JWT_SECRET:}
+    # Browsers accept secure cookies without HTTPS only from localhost
+    secure-cookies: ${SECURE_COOKIES:true}
+    allowed-origins: ${ALLOWED_ORIGINS:}
   jobs:
     close-periodic-orders: "0 14 18 * * *"
     create-weeks: "0 5 0 * * *"

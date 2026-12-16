@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = {"config", "DataLayer", "DomainLayer", "ServiceLayer", "ApiLayer", "PresentationLayer"})
-@ConfigurationPropertiesScan("config")
+@ConfigurationPropertiesScan({"ServiceLayer.account", "ApiLayer.security"})
 @EnableScheduling
 public class SuperLeeApplication {
     public static void main(String[] args) {
