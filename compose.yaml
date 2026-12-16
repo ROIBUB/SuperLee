@@ -3,7 +3,6 @@ name: superlee
 services:
   db:
     image: postgres:17-alpine
-    container_name: superlee-db
     environment:
       POSTGRES_DB: ${DB_NAME:?Copy .env.example to .env first}
       POSTGRES_USER: ${DB_USER:?Copy .env.example to .env first}
@@ -12,13 +11,52 @@ services:
       # Bound to loopback only; the database is not reachable from the network.
       - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
-      - superlee-db-data:/var/lib/postgresql/data
+      - db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 12
 
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-demo}
+      JWT_SECRET: ${JWT_SECRET:-}
+      SECURE_COOKIES: ${SECURE_COOKIES:-true}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      FORWARD_HEADERS: framework
+      TZ: ${TZ:-Asia/Jerusalem}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
 volumes:
-  superlee-db-data:
-    name: superlee-db-data
+  db-data:
