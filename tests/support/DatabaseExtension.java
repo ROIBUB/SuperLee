@@ -6,11 +6,15 @@ import DomainLayer.DeliveryManager;
 import DomainLayer.EmployeeController;
 import DomainLayer.ShiftController;
 import DomainLayer.TruckManager;
+import DomainLayer.repository.inventoryRepo.CategoryRepository;
 import config.DatabaseMigrator;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.containers.PostgreSQLContainer;
 
@@ -48,6 +52,10 @@ public class DatabaseExtension implements BeforeAllCallback, BeforeEachCallback 
                 END $$""");
         DatabaseMigrator.loadDemoData(DatabaseConnector.getDataSource());
         resetSingletons();
+        if (AnnotatedElementUtils.hasAnnotation(context.getRequiredTestClass(), SpringBootTest.class)) {
+            // The Spring context is shared by the tests and caches the category tree
+            SpringExtension.getApplicationContext(context).getBean(CategoryRepository.class).reloadTree();
+        }
     }
 
     /** Drops the in-memory state, as if the application was restarted. */
