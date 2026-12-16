@@ -57,13 +57,23 @@ public class jdbcDriverAssignmentDAO implements DriverAssignmentDAO {
 
     @Override
     public void markDriverAsAssigned(int branchId, int shiftNum, String driverName) throws Exception {
+        setAssigned(branchId, shiftNum, driverName, true);
+    }
+
+    @Override
+    public void markDriverAsAvailable(int branchId, int shiftNum, String driverName) throws Exception {
+        setAssigned(branchId, shiftNum, driverName, false);
+    }
+
+    private void setAssigned(int branchId, int shiftNum, String driverName, boolean assigned) throws Exception {
         try (Connection conn = DatabaseConnector.getConnection()) {
             PreparedStatement stmt = conn.prepareStatement(
-                    "UPDATE deliveries.driver_assignments SET assigned = TRUE WHERE branch_id = ? AND shift_num = ? AND driver_name = ? AND week_start = ?");
-            stmt.setInt(1, branchId);
-            stmt.setInt(2, shiftNum);
-            stmt.setString(3, driverName);
-            stmt.setDate(4, Date.valueOf(Shift.currentWeekStart()));
+                    "UPDATE deliveries.driver_assignments SET assigned = ? WHERE branch_id = ? AND shift_num = ? AND driver_name = ? AND week_start = ?");
+            stmt.setBoolean(1, assigned);
+            stmt.setInt(2, branchId);
+            stmt.setInt(3, shiftNum);
+            stmt.setString(4, driverName);
+            stmt.setDate(5, Date.valueOf(Shift.currentWeekStart()));
             stmt.executeUpdate();
         }
     }

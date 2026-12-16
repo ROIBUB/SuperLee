@@ -95,6 +95,10 @@ public class DeliveryRepository {
         driverAssignmentDao.markDriverAsAssigned(branchId, shiftNum, driverName);
     }
 
+    public void markDriverAsAvailable(int branchId, int shiftNum, String driverName) throws Exception {
+        driverAssignmentDao.markDriverAsAvailable(branchId, shiftNum, driverName);
+    }
+
 
     //********************************** OrderReport ****************************************** //
 

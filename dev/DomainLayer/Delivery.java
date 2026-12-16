@@ -161,12 +161,16 @@ public class Delivery {
                         report.getBranchId() == branchId &&
                         report.getOrderId() == orderId);
     }
-    public double getTotalWeight() {
+    public double getOrdersWeight() {
         double total = 0.0;
 
         for (OrderReport report : this.ordersReports) {
             total += report.getWeight(); // ← תמיד עדכני לפי ההזמנות
         }
+        return total;
+    }
+    public double getTotalWeight() {
+        double total = getOrdersWeight();
 
         if (this.truck != null) {
             total += this.truck.getTruckWeight(); // ← מוסיפים גם את המשקל העצמי

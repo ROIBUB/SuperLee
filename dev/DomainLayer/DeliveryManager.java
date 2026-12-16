@@ -155,13 +155,11 @@ public class DeliveryManager {
             return Status.failure;
         }
 
-        if (!truck.canCarry(delivery.getTotalWeight())){
+        if (!truck.canCarry(delivery.getOrdersWeight())){
             return Status.overWeight;
         }
         TruckSchedule schedule = TruckManager.getInstance()
                 .getTruckSchedule(licensePlate, delivery.getShiftID());
-        if (schedule != null) {
-        }
         if (schedule == null) {
             return Status.success;
         }
@@ -181,30 +179,27 @@ public class DeliveryManager {
             return Status.failure;
         }
 
+        if (!truck.canCarry(delivery.getOrdersWeight())) {
+            return Status.overWeight;
+        }
+
+        // The driver is assigned before the truck is known. If that driver does not hold
+        // the licence for this truck, a free driver of the same shift who does takes over.
+        String newDriver = null;
         String driverName = delivery.getDriver();
         if (driverName != null) {
-            List<Shift.AssignedEmployee> allDrivers =
-                    ShiftController.getInstance().getDriversInShift(
-                            delivery.getSource(), delivery.getShiftID());
-            Optional<Shift.AssignedEmployee> assignedDriver = allDrivers.stream()
-                    .filter(d -> d.getName().equals(driverName))
-                    .findFirst();
+            List<String> freeDrivers = deliveryRepository.getAvailableDriversOrLoad(delivery.getSource(), delivery.getShiftID());
+            List<Shift.AssignedEmployee> shiftDrivers = ShiftController.getInstance()
+                    .getDriversInShift(delivery.getSource(), delivery.getShiftID());
 
-            if (assignedDriver.isEmpty()) {
-                return Status.driverMismatch;
+            if (matchDriverToTruck(shiftDrivers.stream().filter(d -> d.getName().equals(driverName)).toList(), truck) == null) {
+                Shift.AssignedEmployee qualified = matchDriverToTruck(
+                        shiftDrivers.stream().filter(d -> freeDrivers.contains(d.getName())).toList(), truck);
+                if (qualified == null) {
+                    return Status.driverMismatch;
+                }
+                newDriver = qualified.getName();
             }
-
-            String driverRole = assignedDriver.get().getRole(); // למשל: "Driver_C1"
-            String driverLicenseStr = driverRole.split("_")[1]; // מוציא את "C1"
-            LicenseType driverLicense = LicenseType.valueOf(driverLicenseStr);
-
-            LicenseType requiredTruckLicense = truck.getRequiredLicense();
-
-
-            if (!driverLicense.equals(requiredTruckLicense)) {
-                return Status.driverMismatch;
-            }
-
         }
 
         TruckSchedule schedule = TruckManager.getInstance().getTruckSchedule(licensePlate, delivery.getShiftID());
@@ -224,19 +219,13 @@ public class DeliveryManager {
         TruckManager.getInstance().updateTruckSchedule(schedule);
 
         // updating old truck schedule
-        Truck oldTruck = delivery.getTruck();
-        if (oldTruck != null) {
-            TruckSchedule oldTruckSchedule = TruckManager.getInstance().getTruckSchedule(oldTruck.getLicensePlate(), delivery.getShiftID());
-            if (oldTruckSchedule != null) {
-                oldTruckSchedule.setStatus("Available");
-                oldTruckSchedule.setAssignedDeliveryId(-1);
-                TruckManager.getInstance().updateTruckSchedule(oldTruckSchedule);
-            }
-        }
-
+        releaseTruck(delivery);
         delivery.setTruck(truck);
-        if (delivery.getTotalWeight() > truck.getMaxWeight()) {
-            return Status.overWeight;
+
+        if (newDriver != null) {
+            releaseDriver(delivery);
+            deliveryRepository.markDriverAsAssigned(delivery.getSource(), delivery.getShiftID(), newDriver);
+            delivery.setDriver(newDriver);
         }
 
         DeliveryReport deliveryReport = getDeliveryReportById(deliveryId);
@@ -244,6 +233,27 @@ public class DeliveryManager {
         deliveryRepository.updateDelivery(delivery);
         deliveryRepository.updateDeliveryReport(deliveryReport);
         return Status.success;
+    }
+
+    private void releaseTruck(Delivery delivery) {
+        if (delivery.getTruck() == null) return;
+
+        TruckSchedule schedule = TruckManager.getInstance()
+                .getTruckSchedule(delivery.getTruck().getLicensePlate(), delivery.getShiftID());
+        // The truck may already be booked by another delivery, for example in a later week
+        if (schedule != null && schedule.getAssignedDeliveryId() == delivery.getDeliveryID()) {
+            schedule.setStatus("Available");
+            schedule.setAssignedDeliveryId(-1);
+            TruckManager.getInstance().updateTruckSchedule(schedule);
+        }
+    }
+
+    private void releaseDriver(Delivery delivery) throws Exception {
+        // Bookings are kept per week, so a delivery of an earlier week no longer blocks its driver
+        if (delivery.getDriver() == null || delivery.getDeliveryDate() == null
+                || delivery.getDeliveryDate().isBefore(Shift.currentWeekStart())) return;
+
+        deliveryRepository.markDriverAsAvailable(delivery.getSource(), delivery.getShiftID(), delivery.getDriver());
     }
 
     private Status setDriverToDelivery(Delivery delivery, String driver) throws SQLException {
@@ -534,13 +544,15 @@ public class DeliveryManager {
 
     public Status completeDelivery(int deliveryId) throws Exception {
         Delivery delivery = getDeliveryById(deliveryId);
-        String licensePlate = delivery.getTruck().getLicensePlate();
 
         delivery.setStatus(DeliveryStatus.completed);
         DeliveryReport deliveryReport = getDeliveryReportById(delivery.getDeliveryID());
         deliveryReport.updateReport();
         deliveryRepository.updateDelivery(delivery);
         deliveryRepository.updateDeliveryReport(deliveryReport);
+
+        releaseTruck(delivery);
+        releaseDriver(delivery);
         return Status.success;
     }
 
