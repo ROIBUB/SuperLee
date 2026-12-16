@@ -1,43 +1,30 @@
 package PresentationLayer;
 
-import DataLayer.DatabaseConnector;
-import config.DatabaseMigrator;
-import config.SharedDatabaseConfig;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.jdbc.core.JdbcTemplate;
-
 import ServiceLayer.*;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
 
 import java.util.Scanner;
 
-public class Main {
-    public static Service service;
-    public static JdbcTemplate sharedJdbc;
+/** The original command line menus. Started with the "cli" profile instead of the web server. */
+@Component
+@Profile("cli")
+public class Main implements CommandLineRunner {
+    private final Service service;
+    private final UserMenu deliveryMenu;
+    private final InventoryMain inventoryMain;
 
-    public static void main(String[] args) throws Exception {
+    public Main(Service service, UserMenu deliveryMenu, InventoryMain inventoryMain) {
+        this.service = service;
+        this.deliveryMenu = deliveryMenu;
+        this.inventoryMain = inventoryMain;
+    }
+
+    @Override
+    public void run(String... args) throws Exception {
         boolean system_on = true;
         Scanner scanner = new Scanner(System.in);
-
-        try {
-
-            DatabaseConnector.initialize("db_shared.properties");
-            DatabaseMigrator.prepareDatabase(DatabaseConnector.getDataSource());
-
-            AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(SharedDatabaseConfig.class);
-            sharedJdbc = (JdbcTemplate) context.getBean("sharedJdbcTemplate");
-
-            System.out.println("\nLoading data...");
-
-
-            service = new Service();
-            System.out.println("Finished loading data.");
-
-        } catch (Exception e) {
-            System.out.println("Failed to initialize shared DB:");
-            e.printStackTrace();
-            return;
-        }
-
 
         int user_input;
 
@@ -79,7 +66,7 @@ public class Main {
         scanner.close();
     }
 
-    public static void handleEmployeeLogin(Scanner scanner) {
+    private void handleEmployeeLogin(Scanner scanner) {
         String user_name, password;
         System_User system_user = new System_User();
         system_user.service = service;
@@ -100,7 +87,7 @@ public class Main {
         }
     }
 
-    public static void handleHRLogin(Scanner scanner) {
+    private void handleHRLogin(Scanner scanner) {
         String user_name, password;
         System_HR system_hr = new System_HR();
         system_hr.service = service;
@@ -127,7 +114,7 @@ public class Main {
         }
     }
 
-    public static void handleDeliveryManagerLogin(Scanner scanner) throws Exception {
+    private void handleDeliveryManagerLogin(Scanner scanner) throws Exception {
         String user_name, password;
 
         System.out.print("Enter username: ");
@@ -143,7 +130,7 @@ public class Main {
             Response managerCheck = service.isDriverManager(user_name);
             if (!managerCheck.isError) {
                 //system_dm.userName = user_name;
-                new UserMenu().showMainMenu();
+                deliveryMenu.showMainMenu();
             } else {
                 System.out.println(managerCheck.msg);
             }
@@ -152,7 +139,7 @@ public class Main {
         }
     }
 
-    public static void handleStoreKeeperLogin(Scanner scanner) throws Exception {
+    private void handleStoreKeeperLogin(Scanner scanner) throws Exception {
         String user_name, password;
 
         System.out.print("Enter username: ");
@@ -169,7 +156,7 @@ public class Main {
             if (!storeKeeperCheck.isError) {
                 //system_sk.userName = user_name;
                 int branchId = service.getBranchIdForUser(user_name);
-                new InventoryMain().connectBranch(branchId,user_name);
+                inventoryMain.connectBranch(branchId, user_name, InventoryMain.UserRole.StoreKeeper);
             } else {
                 System.out.println(storeKeeperCheck.msg);
             }
@@ -177,7 +164,7 @@ public class Main {
             System.out.println(response.msg);
         }
     }
-    public static void handleCashierLogin(Scanner scanner) throws Exception {
+    private void handleCashierLogin(Scanner scanner) throws Exception {
         String user_name, password;
 
         System.out.print("Enter username: ");
@@ -193,7 +180,7 @@ public class Main {
             Response cashierCheck = service.isCashier(user_name);
             if (!cashierCheck.isError) {
                 int branchId = service.getBranchIdForUser(user_name);
-                new InventoryMain().connectBranch(branchId, user_name);
+                inventoryMain.connectBranch(branchId, user_name, InventoryMain.UserRole.Cashier);
             } else {
                 System.out.println(cashierCheck.msg);
             }
@@ -201,7 +188,7 @@ public class Main {
             System.out.println(response.msg);
         }
     }
-    public static void handleWarehouseManagerLogin(Scanner scanner) throws Exception {
+    private void handleWarehouseManagerLogin(Scanner scanner) throws Exception {
         String user_name, password;
 
         System.out.print("Enter username: ");
@@ -217,7 +204,7 @@ public class Main {
             Response wmCheck = service.isWarehouseManager(user_name);
             if (!wmCheck.isError) {
                 int branchId = service.getBranchIdForUser(user_name);
-                new InventoryMain().connectBranch(branchId, user_name);
+                inventoryMain.connectBranch(branchId, user_name, InventoryMain.UserRole.WarehouseManager);
             } else {
                 System.out.println(wmCheck.msg);
             }
@@ -225,7 +212,7 @@ public class Main {
             System.out.println(response.msg);
         }
     }
-    public static void handleStoreManagerLogin(Scanner scanner) throws Exception {
+    private void handleStoreManagerLogin(Scanner scanner) throws Exception {
         String user_name, password;
 
         System.out.print("Enter username: ");
@@ -240,7 +227,7 @@ public class Main {
             Response managerCheck = service.isStoreManager(user_name);
             if (!managerCheck.isError) {
                 int branchId = service.getBranchIdForUser(user_name);
-                new InventoryMain().connectBranch(branchId, user_name);
+                inventoryMain.connectBranch(branchId, user_name, InventoryMain.UserRole.StoreManager);
             } else {
                 System.out.println(managerCheck.msg);
             }
@@ -249,7 +236,7 @@ public class Main {
         }
     }
 
-    public static void handleResetData() throws Exception {
-//        service.resetDatabase();
+    private void handleResetData() {
+        System.out.println("Resetting the data is not available in the command line menus.");
     }
 }

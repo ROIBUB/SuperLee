@@ -87,7 +87,7 @@ public class Shift {
     // Currently, the system is configured by default to require one staff member for each role.
     private void initDefaultRequirements() {
         requirements.clear(); // ננקה קודם
-        for (String role : Role.getInstance().getRoles()) {
+        for (String role : Role.DEFAULT_ROLES) {
             // הגדר 0 למחסנאי וכל סוגי הנהגים
             if (role.equals("StoreKeeper") || 
                 role.equals("Driver_A") || 
@@ -287,19 +287,6 @@ public class Shift {
 
     @Override
     public String toString() {
-        // טען דרישות מה-DB לפני הצגה
-        try {
-            DataLayer.ShiftDAO shiftDAO = new DataLayer.ShiftDAO();
-            Map<String, Integer> reqs = shiftDAO.getRequirementsForShift(
-                branch.getBranchID(), weekStart, shiftID
-            );
-            if (reqs != null && !reqs.isEmpty()) {
-                requirements.clear();
-                requirements.putAll(reqs);
-            }
-        } catch (Exception e) {
-            // אפשר להציג אזהרה או להתעלם
-        }
         StringBuilder sb = new StringBuilder();
         sb.append("Branch: ").append(branch).append("\n");
         sb.append("shift ID: ").append(shiftID).append("\n");
@@ -357,7 +344,11 @@ public class Shift {
     }
     /** The Sunday that starts the current work week. */
     public static LocalDate currentWeekStart() {
-        return LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
+        return weekStartOf(LocalDate.now());
+    }
+
+    public static LocalDate weekStartOf(LocalDate date) {
+        return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
     }
 
     public LocalDate getWeekStart() {

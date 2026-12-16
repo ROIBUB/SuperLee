@@ -1,22 +1,27 @@
 package DomainLayer;
 
+import support.DatabaseTest;
+import DomainLayer.repository.DeliveryRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import support.DatabaseExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@ExtendWith(DatabaseExtension.class)
+@DatabaseTest
 class DeliveryManagerTest {
 
+    @Autowired
     private DeliveryManager deliveryManager;
+    @Autowired
     private TruckManager truckManager;
+    @Autowired
+    private DeliveryRepository deliveryRepository;
 
     @BeforeEach
     void setUp() {
-        deliveryManager = DeliveryManager.getInstance();
-        truckManager = TruckManager.getInstance();
         truckManager.restartTruckSchedule();
     }
 
@@ -36,7 +41,7 @@ class DeliveryManagerTest {
         delivery.setShiftID(10);
         delivery.setSourceAdress("0");
         delivery.setTruck(truck);
-        delivery.setDriver("");
+        deliveryRepository.updateDelivery(delivery);
         int deliveryId = delivery.getDeliveryID();
 
         Status status1 = deliveryManager.addOrderToDelivery(deliveryId, 0, 2);

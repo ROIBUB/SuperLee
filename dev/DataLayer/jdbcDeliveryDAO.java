@@ -1,12 +1,23 @@
 package DataLayer;
 
+import org.springframework.stereotype.Repository;
+
+import javax.sql.DataSource;
+
 import DTO.DeliveryDTO;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+@Repository
 public class jdbcDeliveryDAO implements DeliveryDAO {
+    private final DataSource dataSource;
+
+    public jdbcDeliveryDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
 
     @Override
     public int save(DeliveryDTO delivery) throws SQLException {
@@ -17,7 +28,7 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         RETURNING id
     """;
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, delivery.deliveryDay());
 
@@ -80,7 +91,7 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
     @Override
     public DeliveryDTO getDelivery(int id) throws SQLException {
         String sql = "SELECT * FROM deliveries.deliveries WHERE id = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -122,7 +133,7 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
     public List<DeliveryDTO> getAllDeliveries() throws SQLException {
         String sql = "SELECT * FROM deliveries.deliveries ORDER BY id";
         List<DeliveryDTO> deliveries = new ArrayList<>();
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
@@ -138,7 +149,7 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
     @Override
     public void delete(int deliveryId) throws SQLException {
         String sql = "DELETE FROM deliveries.deliveries WHERE id = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, deliveryId);
             ps.executeUpdate();
@@ -155,7 +166,7 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
         truck_license = ?, driver_id = ?, source_address = ?, status = ?, total_weight = ?, branch_id = ?, shift_id = ?
         WHERE id = ?
     """;
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, delivery.deliveryDay());
 
@@ -217,7 +228,7 @@ public class jdbcDeliveryDAO implements DeliveryDAO {
     @Override
     public void deleteNonCompletedDeliveries() throws SQLException {
         String sql = "DELETE FROM deliveries.deliveries WHERE status NOT IN ('completed', 'cancelled')";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.executeUpdate();
         }

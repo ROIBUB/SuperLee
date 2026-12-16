@@ -1,0 +1,3 @@
+superlee:
+  demo:
+    load-data: false # every test loads the data itself

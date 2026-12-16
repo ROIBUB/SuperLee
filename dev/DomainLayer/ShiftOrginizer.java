@@ -5,8 +5,6 @@ import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Map;
-import DataLayer.EmployeeAvailabilityDAO;
-import java.sql.SQLException;
 import DataLayer.ShiftDAO;
 
 
@@ -210,15 +208,6 @@ public class ShiftOrginizer {
             throw new RuntimeException("it's Vacation");
         }
         shift.removeAvailableEmployee(e);
-        // Remove from DB for all roles
-        try {
-            EmployeeAvailabilityDAO dao = new EmployeeAvailabilityDAO();
-            for (String role : e.getRoles()) {
-                dao.deleteAvailability(e.getUserName(), branch.getBranchID(), shift.getWeekStart(), shiftNum, role);
-            }
-        } catch (SQLException ex) {
-            System.err.println("[ERROR] Failed to remove availability from DB: " + ex.getMessage());
-        }
     }
 
     public void addAvailableEmployee(Employee e, int shiftNum){
@@ -227,15 +216,6 @@ public class ShiftOrginizer {
             throw new RuntimeException("it's Vacation");
         }
         shift.addAvailableEmployee(e);
-        // Save to DB for all roles
-        try {
-            EmployeeAvailabilityDAO dao = new EmployeeAvailabilityDAO();
-            for (String role : e.getRoles()) {
-                dao.upsertAvailability(e.getUserName(), branch.getBranchID(), shift.getWeekStart(), shiftNum, role);
-            }
-        } catch (SQLException ex) {
-            System.err.println("[ERROR] Failed to save availability to DB: " + ex.getMessage());
-        }
     }
 
     public String getEmployeeAvailability(Employee e){

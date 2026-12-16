@@ -1,5 +1,9 @@
 package DataLayer;
 
+import org.springframework.stereotype.Repository;
+
+import javax.sql.DataSource;
+
 import DTO.ShiftDTO;
 import DomainLayer.Shift;
 import DomainLayer.Branch;
@@ -13,12 +17,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Repository
 public class ShiftDAO implements IDAO<ShiftDTO> {
+    private final DataSource dataSource;
+
+    public ShiftDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     @Override
     public ArrayList<ShiftDTO> getAll() throws SQLException {
         ArrayList<ShiftDTO> shifts = new ArrayList<>();
         String sql = "SELECT DISTINCT ON (branch_id, week_start, shift_id) * FROM employees.shifts ORDER BY branch_id, week_start, shift_id";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
@@ -43,7 +54,7 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
     public ArrayList<ShiftDTO> getAll(Map<Integer, Branch> branchMap) throws SQLException {
         ArrayList<ShiftDTO> shifts = new ArrayList<>();
         String sql = "SELECT DISTINCT ON (branch_id, week_start, shift_id) * FROM employees.shifts ORDER BY branch_id, week_start, shift_id";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
@@ -76,7 +87,7 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
         LocalDate weekStart = LocalDate.parse(parts[1]);
         int shiftId = Integer.parseInt(parts[2]);
         String sql = "SELECT * FROM employees.shifts WHERE branch_id = ? AND week_start = ? AND shift_id = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, branchId);
             stmt.setDate(2, Date.valueOf(weekStart));
@@ -105,7 +116,7 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
     @Override
     public void addT(ShiftDTO shift) throws SQLException {
         String sql = "INSERT INTO employees.shifts (shift_id, week_start, date, start_time, end_time, branch_id, is_vacation, shift_type, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, shift.shiftId());
             stmt.setDate(2, Date.valueOf(shift.weekStart()));
@@ -125,7 +136,7 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
     @Override
     public void updateT(ShiftDTO shift) throws SQLException {
         String sql = "UPDATE employees.shifts SET week_start=?, date=?, start_time=?, end_time=?, branch_id=?, is_vacation=?, shift_type=?, is_published=? WHERE shift_id=? AND week_start=? AND branch_id=?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             System.out.println("[DEBUG] updateT: startTime=" + shift.startTime() + ", endTime=" + shift.endTime());
 
@@ -154,7 +165,7 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
         LocalDate weekStart = LocalDate.parse(parts[1]);
         int shiftId = Integer.parseInt(parts[2]);
         String sql = "DELETE FROM employees.shifts WHERE branch_id = ? AND week_start = ? AND shift_id = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, branchId);
             stmt.setDate(2, Date.valueOf(weekStart));
@@ -225,7 +236,7 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
         String sql = "INSERT INTO employees.shift_requirements (branch_id, week_start, shift_id, role, required_amount) " +
                      "VALUES (?, ?, ?, ?, ?) " +
                      "ON CONFLICT (branch_id, week_start, shift_id, role) DO UPDATE SET required_amount = EXCLUDED.required_amount";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, branchId);
             stmt.setDate(2, Date.valueOf(weekStart));
@@ -239,7 +250,7 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
     public ArrayList<ShiftDTO> getShiftsForBranchAndWeek(int branchId, LocalDate weekStart) throws SQLException {
         ArrayList<ShiftDTO> shifts = new ArrayList<>();
         String query = "SELECT * FROM employees.shifts WHERE branch_id = ? AND week_start = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(query)) {
             stmt.setInt(1, branchId);
             stmt.setDate(2, Date.valueOf(weekStart));
@@ -265,7 +276,7 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
     public Map<String, Integer> getRequirementsForShift(int branchId, LocalDate weekStart, int shiftId) throws SQLException {
         Map<String, Integer> requirements = new java.util.HashMap<>();
         String sql = "SELECT role, required_amount FROM employees.shift_requirements WHERE branch_id = ? AND week_start = ? AND shift_id = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, branchId);
             stmt.setDate(2, Date.valueOf(weekStart));
@@ -282,7 +293,7 @@ public class ShiftDAO implements IDAO<ShiftDTO> {
     public ArrayList<ShiftDTO> getShiftsForBranch(int branchId) throws SQLException {
         ArrayList<ShiftDTO> shifts = new ArrayList<>();
         String sql = "SELECT * FROM employees.shifts WHERE branch_id = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, branchId);
             try (ResultSet rs = stmt.executeQuery()) {

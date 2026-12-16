@@ -1,23 +1,25 @@
 package DomainLayer;
 
+import support.DatabaseTest;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import ServiceLayer.DeliveryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import support.DatabaseExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Placing orders on a delivery. Branch 0 has the waiting orders 1 (supplier 1), 2 and 9 (supplier 5). */
-@ExtendWith(DatabaseExtension.class)
+@DatabaseTest
 class DeliveryOrdersTest {
 
+    @Autowired
     private DeliveryService deliveryService;
     private int deliveryId;
 
     @BeforeEach
     void createDeliveryFromBranch0() throws Exception {
-        deliveryService = new DeliveryService();
         deliveryId = deliveryService.createNewDelivery();
         assertEquals(Status.success, deliveryService.setSourceForDelivery(deliveryId, 0));
     }

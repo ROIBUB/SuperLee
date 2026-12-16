@@ -1,13 +1,12 @@
 package test;
 
+import support.DatabaseTest;
+import DataLayer.BranchContext;
+
 import ServiceLayer.OrderService;
-import config.DatabaseConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ContextConfiguration;
 import support.DatabaseExtension;
 
 import java.time.LocalDate;
@@ -21,9 +20,7 @@ import java.util.concurrent.Future;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** An order enters the stock exactly once. */
-@ExtendWith(DatabaseExtension.class)
-@SpringBootTest
-@ContextConfiguration(classes = DatabaseConfig.class)
+@DatabaseTest
 class GoodsReceiptTest {
 
     private static final int ORDER = 1; // 3 products, 30 items
@@ -64,7 +61,7 @@ class GoodsReceiptTest {
     void twoSimultaneousReceiptsAddTheGoodsOnce() throws Exception {
         int before = itemsInStock();
         ExecutorService pool = Executors.newFixedThreadPool(2);
-        Callable<Boolean> receive = () -> !orderService.reportSupplyArrivalWithItems(ORDER, expiryDates(3), 0).isEmpty();
+        Callable<Boolean> receive = () -> BranchContext.call(0, () -> !orderService.reportSupplyArrivalWithItems(ORDER, expiryDates(3), 0).isEmpty());
 
         List<Future<Boolean>> results = pool.invokeAll(List.of(receive, receive));
         pool.shutdown();

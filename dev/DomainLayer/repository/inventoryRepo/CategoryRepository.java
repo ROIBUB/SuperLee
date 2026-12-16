@@ -19,15 +19,12 @@ public class CategoryRepository {
     private final CategoryDao categoryDao;
     private final ProductRepository productRepository;
     private final PriceHistoryRepository priceHistoryRepository;
-    private Map<Integer, Category> CategoryTree;
 
 
     public CategoryRepository(CategoryDao categoryDao, ProductRepository productRepository , PriceHistoryRepository priceHistoryRepository) {
         this.categoryDao = categoryDao;
         this.productRepository = productRepository;
         this.priceHistoryRepository = priceHistoryRepository;
-        this.CategoryTree = new HashMap<>();
-        reloadTree();
     }
     public CategoryDTO findDtoByCategoryId(int id) {
         Optional<CategoryDTO> dtoOpt = categoryDao.findById(id);
@@ -40,8 +37,8 @@ public class CategoryRepository {
 
     }
 
-    /** Reloads all categories into cache */
-    public void reloadTree() {
+    /** The main categories with their children. Read on every use, because each branch has its own categories. */
+    private Map<Integer, Category> loadTree() {
 
         // Retrieve all CategoryDTOs from the database
         List<CategoryDTO> allDtos = categoryDao.findAll();
@@ -55,12 +52,12 @@ public class CategoryRepository {
         }
 
         // 2. Reconstruct the in-memory tree of root categories
-        CategoryTree.clear();
+        Map<Integer, Category> tree = new LinkedHashMap<>();
         for (Category c : allCategories.values()) {
             Integer pid = c.getParentId();
             if (pid == null || pid == 0 ) {
                 // If parentId is null or zero, treat this category as a root
-                CategoryTree.put(c.getId(), c);
+                tree.put(c.getId(), c);
             } else {
                 // Otherwise, find the parent in the map and add this as a child
                 Category parent = allCategories.get(pid);
@@ -69,6 +66,7 @@ public class CategoryRepository {
                 }
             }
         }
+        return tree;
     }
 
     public void save(Category category){
@@ -80,7 +78,7 @@ public class CategoryRepository {
 
     /** Builds hierarchical category tree */
     public List<Category> getTree() {
-        return new ArrayList<>(CategoryTree.values());
+        return new ArrayList<>(loadTree().values());
     }
 
 
@@ -105,6 +103,7 @@ public class CategoryRepository {
     }
 
     private Category findInTreeByDto(CategoryDTO dto){
+        Map<Integer, Category> CategoryTree = loadTree();
         int CategoryID = dto.getCategoryId();
         int parentID = dto.getParentId();
         if(dto.getCategoryType().equals(CategoryType.MAIN.toString())) {
@@ -135,9 +134,7 @@ public class CategoryRepository {
             newCat = new Category(name,type,parent.getId());
         }
         save(newCat);
-        if (type.equals(CategoryType.MAIN))
-            CategoryTree.put(newCat.getId(),newCat);
-        else {
+        if (parent != null) {
             parent.addChild(newCat);
         }
         return newCat;
@@ -199,7 +196,7 @@ public class CategoryRepository {
         if (cat != null){
             return getCategoryLeafIDS(cat);
         }
-        return null;
+        return List.of();
     }
 
     /** Checks if a main (root) category exists by name */

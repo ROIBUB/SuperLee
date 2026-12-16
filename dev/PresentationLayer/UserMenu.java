@@ -1,4 +1,6 @@
 package PresentationLayer;
+
+import org.springframework.stereotype.Component;
 import DomainLayer.DeliveryException;
 import DomainLayer.Status;
 import ServiceLayer.*;
@@ -7,16 +9,17 @@ import ServiceLayer.*;
 import java.sql.SQLException;
 import java.util. *;
 
+@Component
 public class UserMenu {
     private final DeliveryService deliveryService;
     private final TruckService truckService;
     private final BranchService branchService;
     private final Scanner scanner = new Scanner(System.in);
 
-    UserMenu() throws Exception {
-        this.deliveryService = new DeliveryService();
-        this.truckService = new TruckService();
-        this.branchService = new BranchService();
+    UserMenu(DeliveryService deliveryService, TruckService truckService, BranchService branchService) {
+        this.deliveryService = deliveryService;
+        this.truckService = truckService;
+        this.branchService = branchService;
     }
 
 
@@ -41,7 +44,7 @@ public class UserMenu {
                 case 1 ->
                         new DeliveryMenu(deliveryService, truckService,branchService).createNewDelivery();
 
-                case 2 -> new SystemReportsMenu().showSystemReports();
+                case 2 -> new SystemReportsMenu(deliveryService, truckService).showSystemReports();
 
                 case 3 ->
                         new DeliveryMenu(deliveryService, truckService,branchService).dispatchDelivery();
@@ -54,7 +57,7 @@ public class UserMenu {
                     new DeliveryMenu(deliveryService, truckService, branchService).delayOrders();
                 }
                 case 7 -> {
-                    new SystemOperationsMenu().addNewTruck();
+                    new SystemOperationsMenu(deliveryService, truckService).addNewTruck();
                 }
                 case 8 ->
                         new DeliveryMenu(deliveryService, truckService,branchService).reportArrival();

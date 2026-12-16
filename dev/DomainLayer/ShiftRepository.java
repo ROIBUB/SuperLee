@@ -1,5 +1,11 @@
 package DomainLayer;
 
+import org.springframework.context.annotation.Lazy;
+
+import org.springframework.stereotype.Repository;
+
+import javax.sql.DataSource;
+
 import DataLayer.ShiftDAO;
 import DTO.ShiftDTO;
 import DomainLayer.repository.BranchRepository;
@@ -15,9 +21,19 @@ import java.util.Map;
 import java.util.HashMap;
 import java.time.format.DateTimeFormatter;
 
+@Repository
 public class ShiftRepository {
-    private ShiftDAO shiftDAO = new ShiftDAO();
+    private final ShiftDAO shiftDAO;
+    private final DataSource dataSource;
+    private final BranchRepository branchRepository;
     private static final DateTimeFormatter SQL_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    // A branch contains its shifts and a shift knows its branch, so one side is resolved lazily
+    public ShiftRepository(ShiftDAO shiftDAO, DataSource dataSource, @Lazy BranchRepository branchRepository) {
+        this.shiftDAO = shiftDAO;
+        this.dataSource = dataSource;
+        this.branchRepository = branchRepository;
+    }
 
     private Shift convertFromDTO(ShiftDTO dto, Map<Integer, Branch> branchMap) {
         Branch branch = branchMap != null ? branchMap.get(dto.branchId()) : null;
@@ -66,7 +82,6 @@ public class ShiftRepository {
         try {
             // Load all shifts and branches in parallel
             List<ShiftDTO> dtos = shiftDAO.getAll();
-            BranchRepository branchRepository = new BranchRepository();
             List<Branch> allBranches = branchRepository.getAllBranches();
             Map<Integer, Branch> branchMap = allBranches.stream()
                     .collect(Collectors.toMap(Branch::getBranchID, branch -> branch));
@@ -77,7 +92,7 @@ public class ShiftRepository {
                     shifts.add(shift);
                 }
             }
-            try (Connection conn = DataLayer.DatabaseConnector.getConnection()) {
+            try (Connection conn = dataSource.getConnection()) {
                 for (Shift shift : shifts) {
                     shiftDAO.loadAssignedEmployees(conn, shift);
                 }
@@ -91,7 +106,7 @@ public class ShiftRepository {
     public void addShift(Shift shift) {
         try {
             shiftDAO.addT(convertToDTO(shift));
-            try (Connection conn = DataLayer.DatabaseConnector.getConnection()) {
+            try (Connection conn = dataSource.getConnection()) {
                 saveAssignedEmployees(conn, shift);
             }
         } catch (SQLException e) {
@@ -114,13 +129,12 @@ public class ShiftRepository {
             String id = branchId + ":" + weekStart + ":" + shiftID;
             ShiftDTO dto = shiftDAO.getById(id);
             // Load the correct Branch and pass it in a branchMap
-            BranchRepository branchRepository = new BranchRepository();
             Branch branch = branchRepository.findById(branchId);
             Map<Integer, Branch> branchMap = new HashMap<>();
             branchMap.put(branchId, branch);
             Shift shift = dto != null ? convertFromDTO(dto, branchMap) : null;
             if (shift != null) {
-                try (Connection conn = DataLayer.DatabaseConnector.getConnection()) {
+                try (Connection conn = dataSource.getConnection()) {
                     shiftDAO.loadAssignedEmployees(conn, shift);
                 }
             }
@@ -142,7 +156,7 @@ public class ShiftRepository {
 //                System.out.println("[DEBUG] AssignedEmployee: name=" + emp.getName() + ", role=" + emp.getRole() + ", start=" + emp.getStart() + ", end=" + emp.getEnd());
 //            }
             shiftDAO.updateT(convertToDTO(shift));
-            try (Connection conn = DataLayer.DatabaseConnector.getConnection()) {
+            try (Connection conn = dataSource.getConnection()) {
                 saveAssignedEmployees(conn, shift);
             }
         } catch (SQLException e) {
@@ -163,7 +177,7 @@ public class ShiftRepository {
                 }
             }
 
-            try (Connection conn = DataLayer.DatabaseConnector.getConnection()) {
+            try (Connection conn = dataSource.getConnection()) {
                 for (Shift shift : shifts) {
                     shiftDAO.loadAssignedEmployees(conn, shift);
                 }
@@ -175,7 +189,7 @@ public class ShiftRepository {
     }
 
     public void loadAvailabilityForShift(Shift shift) {
-        try (Connection conn = DataLayer.DatabaseConnector.getConnection()) {
+        try (Connection conn = dataSource.getConnection()) {
             ArrayList<String> availableEmployees = shiftDAO.getAvailableEmployeesForShift(
                     conn,
                     shift.getBranch().getBranchID(),
@@ -191,14 +205,14 @@ public class ShiftRepository {
 
     private void saveAssignedEmployees(Connection conn, Shift shift) throws SQLException {
 
-        String deleteSql = "DELETE FROM assigned_employees WHERE branch_id = ? AND week_start = ? AND shift_id = ?";
+        String deleteSql = "DELETE FROM employees.assigned_employees WHERE branch_id = ? AND week_start = ? AND shift_id = ?";
         try (PreparedStatement deleteStmt = conn.prepareStatement(deleteSql)) {
             deleteStmt.setInt(1, shift.getBranch().getBranchID());
             deleteStmt.setDate(2, java.sql.Date.valueOf(shift.getWeekStart()));
             deleteStmt.setInt(3, shift.getShiftID());
             deleteStmt.executeUpdate();
         }
-        String insertSql = "INSERT INTO assigned_employees (branch_id, week_start, shift_id, username, role, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String insertSql = "INSERT INTO employees.assigned_employees (branch_id, week_start, shift_id, username, role, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement insertStmt = conn.prepareStatement(insertSql)) {
             for (Shift.AssignedEmployee emp : shift.getEmployyes()) {
 //                System.out.println(

@@ -74,10 +74,6 @@ public class CategoryManager {
         // 2. Delete the product row from the DB
         productRepository.delete(product.getProductID());
 
-        // 3. Reload entire category tree cache so that
-        //    the product is removed from any in-memory lists
-        categoryRepository.reloadTree();
-
         return true;
     }
     public List<CategoryDTO> getAllCategoryNames(){

@@ -1,5 +1,7 @@
 package DomainLayer.repository;
 
+import org.springframework.stereotype.Repository;
+
 import DataLayer.EmployeeDAO;
 import DTO.EmployeeDTO;
 import DomainLayer.Branch;
@@ -10,9 +12,15 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
 
+@Repository
 public class EmployeeRepository {
-    private EmployeeDAO employeeDAO = new EmployeeDAO();
-    private BranchRepository branchRepository = new BranchRepository();
+    private final EmployeeDAO employeeDAO;
+    private final BranchRepository branchRepository;
+
+    public EmployeeRepository(EmployeeDAO employeeDAO, BranchRepository branchRepository) {
+        this.employeeDAO = employeeDAO;
+        this.branchRepository = branchRepository;
+    }
 
     private Employee convertFromDTO(EmployeeDTO dto) {
         Branch branch = branchRepository.findById(dto.branchId());

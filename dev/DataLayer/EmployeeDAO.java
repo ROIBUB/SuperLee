@@ -1,17 +1,28 @@
 package DataLayer;
 
+import org.springframework.stereotype.Repository;
+
+import javax.sql.DataSource;
+
 import DTO.EmployeeDTO;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+@Repository
 public class EmployeeDAO implements IDAO<EmployeeDTO> {
+    private final DataSource dataSource;
+
+    public EmployeeDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     @Override
     public ArrayList<EmployeeDTO> getAll() throws SQLException {
         ArrayList<EmployeeDTO> employees = new ArrayList<>();
         String sql = "SELECT * FROM employees.employees";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
@@ -37,7 +48,7 @@ public class EmployeeDAO implements IDAO<EmployeeDTO> {
     @Override
     public EmployeeDTO getById(String userName) throws SQLException {
         String sql = "SELECT * FROM employees.employees WHERE username = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, userName);
             try (ResultSet rs = stmt.executeQuery()) {
@@ -65,7 +76,7 @@ public class EmployeeDAO implements IDAO<EmployeeDTO> {
     @Override
     public void addT(EmployeeDTO emp) throws SQLException {
         String sql = "INSERT INTO employees.employees (username, password, branch_id, is_logged_in, bank_account, is_shift_manager, is_hr_manager, hourly_salary, start_contract, end_contract, fired_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, emp.userName());
             stmt.setString(2, emp.password());
@@ -85,7 +96,7 @@ public class EmployeeDAO implements IDAO<EmployeeDTO> {
     @Override
     public void updateT(EmployeeDTO emp) throws SQLException {
         String sql = "UPDATE employees.employees SET password=?, branch_id=?, is_logged_in=?, bank_account=?, is_shift_manager=?, is_hr_manager=?, hourly_salary=?, start_contract=?, end_contract=?, fired_date=? WHERE username=?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, emp.password());
             stmt.setInt(2, emp.branchId());
@@ -105,7 +116,7 @@ public class EmployeeDAO implements IDAO<EmployeeDTO> {
     @Override
     public void deleteT(String userName) throws SQLException {
         String sql = "DELETE FROM employees.employees WHERE username = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, userName);
             stmt.executeUpdate();
@@ -129,7 +140,7 @@ public class EmployeeDAO implements IDAO<EmployeeDTO> {
     public List<EmployeeDTO> getByBranchId(int branchId) throws SQLException {
         List<EmployeeDTO> employees = new ArrayList<>();
         String sql = "SELECT * FROM employees.employees WHERE branch_id = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, branchId);
             try (ResultSet rs = stmt.executeQuery()) {

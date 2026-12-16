@@ -1,23 +1,18 @@
 package DomainLayer;
 
+import org.springframework.stereotype.Component;
+
 import DomainLayer.repository.BranchRepository;
 
 import java.util.List;
 import java.util.ArrayList;
 
+@Component
 public class BranchController {
-    private static BranchController instance;
-    private BranchRepository branchRepository;
+    private final BranchRepository branchRepository;
 
     public BranchController(BranchRepository branchRepository) {
         this.branchRepository = branchRepository;
-    }
-
-    public static BranchController getInstance(BranchRepository branchRepository) {
-        if (instance == null) {
-            instance = new BranchController(branchRepository);
-        }
-        return instance;
     }
 
     public void addBranch(Branch branch) {
@@ -30,6 +25,11 @@ public class BranchController {
 
     public Branch findBranchById(int branchID) {
         return branchRepository.findById(branchID);
+    }
+
+    /** The numbers of all branches, without loading their employees and shifts. */
+    public List<Integer> getBranchIds() {
+        return branchRepository.getBranchIds();
     }
 
     public List<Branch> getAllBranches() {

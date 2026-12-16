@@ -17,9 +17,9 @@ public class SystemOperationsMenu {
     private final Scanner scanner = new Scanner(System.in);
     private String curRole;
 
-    SystemOperationsMenu() {
-        this.deliveryService = new DeliveryService();
-        this.truckService = new TruckService();
+    SystemOperationsMenu(DeliveryService deliveryService, TruckService truckService) {
+        this.deliveryService = deliveryService;
+        this.truckService = truckService;
     }
 
 

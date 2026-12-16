@@ -1,6 +1,7 @@
 package test;
 
-import config.DatabaseConfig;
+import support.DatabaseTest;
+
 import DomainLayer.inventoryDomain.discount.Discount;
 import DomainLayer.inventoryDomain.discount.DiscountTargetType;
 import DomainLayer.inventoryDomain.inventory.*;
@@ -11,10 +12,7 @@ import DomainLayer.inventoryDomain.supplier.Supplier;
 import DomainLayer.inventoryDomain.supplier.SupplierProductDiscount;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ContextConfiguration;
 import ServiceLayer.DiscountService;
 import ServiceLayer.InventoryService;
 import ServiceLayer.OrderService;
@@ -29,9 +27,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@ExtendWith(DatabaseExtension.class)
-@SpringBootTest
-@ContextConfiguration(classes = DatabaseConfig.class)
+@DatabaseTest
 
 public class InventoryTests {
 

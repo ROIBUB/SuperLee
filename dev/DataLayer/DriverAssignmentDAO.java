@@ -1,12 +1,13 @@
 package DataLayer;
 
-import DTO.DriverAssignmentDTO;
+import java.time.LocalDate;
 import java.util.List;
 
+/** Driver bookings per shift. A driver without a row has not been asked for yet. */
 public interface DriverAssignmentDAO {
-    List<String> getUnassignedDrivers(int branchId, int shiftNum) throws Exception;
-    void insertDriverAssignments(List<DriverAssignmentDTO> assignments) throws Exception;
-    void markDriverAsAssigned(int branchId, int shiftNum, String driverName) throws Exception;
-    void markDriverAsAvailable(int branchId, int shiftNum, String driverName) throws Exception;
-    boolean hasAssignments(int branchId, int shiftNum) throws Exception;
+    void addMissing(int branchId, LocalDate weekStart, int shiftNum, List<String> drivers);
+    List<String> getUnassignedDrivers(int branchId, LocalDate weekStart, int shiftNum);
+    /** Returns false if the driver is already booked in this shift. */
+    boolean book(int branchId, LocalDate weekStart, int shiftNum, String driverName);
+    void release(int branchId, LocalDate weekStart, int shiftNum, String driverName);
 }

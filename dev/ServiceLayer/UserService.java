@@ -1,17 +1,16 @@
 package ServiceLayer;
 
+import org.springframework.stereotype.Service;
+
 import DomainLayer.*;
 import DomainLayer.repository.BranchRepository;
 
+@Service
 public class UserService {
-    private EmployeeController employeeController;
-    private BranchController branchController;
-    private BranchRepository branchRepository;
+    private final EmployeeController employeeController;
 
-    public UserService(){
-        branchRepository = new BranchRepository();
-        branchController = new BranchController(branchRepository);
-        employeeController = EmployeeController.getInstance(branchRepository);
+    public UserService(EmployeeController employeeController) {
+        this.employeeController = employeeController;
     }
 
     public Response login(String userName, String password){
@@ -22,8 +21,6 @@ public class UserService {
             msg = "Login successful!";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -39,8 +36,6 @@ public class UserService {
             msg = "Logout successful!";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -56,8 +51,6 @@ public class UserService {
             msg = "Password updated successfully";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -73,8 +66,6 @@ public class UserService {
             msg = "congrats! you hired: " + employeeName;
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -89,8 +80,6 @@ public class UserService {
             msg = employeeController.fireEmployee(employeeName);
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -106,8 +95,6 @@ public class UserService {
             msg = "Hourly salary updated";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -123,8 +110,6 @@ public class UserService {
             msg = "Contract extended successfully";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -147,8 +132,6 @@ public class UserService {
             msg = sb.toString();
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -170,8 +153,6 @@ public class UserService {
             msg = sb.toString();
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -192,8 +173,6 @@ public class UserService {
             }
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -209,8 +188,6 @@ public class UserService {
             msg = "Role added successfully";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -226,8 +203,6 @@ public class UserService {
             msg = "HR access granted";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -243,11 +218,9 @@ public class UserService {
         boolean error = false;
         String msg;
         try {
-            msg = Role.getInstance().toString();
+            msg = String.join(", ", employeeController.getRoles());
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -259,12 +232,10 @@ public class UserService {
         boolean error = false;
         String msg;
         try {
-            Role.getInstance().getRoles().add(role);
+            employeeController.createRole(role);
             msg = "new role added: " + role;
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -279,8 +250,6 @@ public class UserService {
             msg = String.valueOf(employeeController.daysLeftForContract(userName));
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in UserService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }

@@ -1,20 +1,21 @@
 package ServiceLayer;
 
+import org.springframework.stereotype.Service;
+
 import DomainLayer.*;
 import DomainLayer.repository.BranchRepository;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Service
 public class BranchService {
-    private BranchController branchController;
-    private EmployeeController employeeController;
-    private BranchRepository branchRepository;
+    private final BranchController branchController;
+    private final ShiftController shiftController;
 
-    public BranchService() {
-        branchRepository = new BranchRepository();
-        branchController = new BranchController(branchRepository);
-        employeeController = EmployeeController.getInstance(branchRepository);
+    public BranchService(BranchController branchController, ShiftController shiftController) {
+        this.branchController = branchController;
+        this.shiftController = shiftController;
     }
 
     /**
@@ -31,8 +32,7 @@ public class BranchService {
             return new Response(true, "Contact name cannot be empty", ResponseType.InvalidInput);
         }
         // shippingArea is int, so no need to check for empty string
-        int branchId = branchController.getAllBranches().size();
-        branchController.addBranch(branchId, city, shippingArea, phone, contactName);
+        shiftController.addBranch(city, shippingArea, phone, contactName);
         return new Response(false, "Branch added successfully", ResponseType.Created);
     }
 
@@ -52,8 +52,6 @@ public class BranchService {
             msg = sb.toString();
         }
         catch (RuntimeException e) {
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in BranchService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -75,8 +73,6 @@ public class BranchService {
             msg = "Branch is valid";
         }
         catch (RuntimeException e) {
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in BranchService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -106,8 +102,6 @@ public class BranchService {
             msg = sb.toString();
         }
         catch (RuntimeException e) {
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in BranchService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -123,8 +117,7 @@ public class BranchService {
         String msg;
         try {
             // Reload branch from DB to get up-to-date shifts and assignments
-            BranchRepository branchRepository = new BranchRepository();
-            Branch branch = branchRepository.findById(branchID);
+            Branch branch = branchController.findBranchById(branchID);
             if (branch == null) {
                 throw new RuntimeException("Branch not found");
             }
@@ -139,8 +132,6 @@ public class BranchService {
             msg = sb.toString();
         }
         catch (RuntimeException e) {
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in BranchService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -173,8 +164,6 @@ public class BranchService {
             msg = "Shift requirements are valid";
         }
         catch (RuntimeException e) {
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in BranchService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -206,8 +195,6 @@ public class BranchService {
                 msg = sb.toString();
             }
         } catch (RuntimeException e) {
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in BranchService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -237,8 +224,6 @@ public class BranchService {
                 msg = sb.toString();
             }
         } catch (RuntimeException e) {
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in BranchService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }

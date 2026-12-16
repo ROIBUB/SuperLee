@@ -1,5 +1,7 @@
 package ServiceLayer;
 
+import org.springframework.stereotype.Service;
+
 import DTO.DeliveryRequestDto;
 import DomainLayer.*;
 
@@ -9,17 +11,18 @@ import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 
+@Service
 public class DeliveryService {
     private final DeliveryManager deliveryManager;
+
+    public DeliveryService(DeliveryManager deliveryManager) {
+        this.deliveryManager = deliveryManager;
+    }
 
     public int createNewDelivery() throws Exception {
         return deliveryManager.createNewDelivery().getDeliveryID();
     }
 
-
-    public DeliveryService() {
-        this.deliveryManager = DeliveryManager.getInstance();
-    }
 
     public Status closeDelivery(int deliveryID) throws Exception {
         Status status = deliveryManager.canCloseDelivery(deliveryID);
@@ -73,8 +76,6 @@ public class DeliveryService {
         } catch (WeightException e){
             return Status.overWeight;
         } catch (Exception d){
-            System.out.println("[DEBUG] Exception during dispatch: " + d.getMessage());
-            d.printStackTrace();
             return Status.failure;
         }
 

@@ -1,7 +1,5 @@
 package DomainLayer;
 
-import DTO.TruckScheduleDTO;
-
 public class TruckSchedule {
     private String licensePlate;
     private int shiftNumber;
@@ -13,24 +11,6 @@ public class TruckSchedule {
         this.shiftNumber = shiftNumber;
         this.status = status;
         this.assignedDeliveryId = assignedDeliveryId;
-    }
-
-    public static TruckSchedule fromDTO(TruckScheduleDTO dto) {
-        return new TruckSchedule(
-                dto.licensePlate(),
-                dto.shiftNumber(),
-                dto.status(),
-                dto.assignedDeliveryId()
-        );
-    }
-
-    public TruckScheduleDTO toDTO() {
-        return new TruckScheduleDTO(
-                this.licensePlate,
-                this.shiftNumber,
-                this.status,
-                this.assignedDeliveryId
-        );
     }
 
     public String getLicensePlate() { return licensePlate; }

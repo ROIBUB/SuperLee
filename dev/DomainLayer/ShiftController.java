@@ -1,5 +1,9 @@
 package DomainLayer;
 
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,27 +26,30 @@ import java.util.Map;
  * 3. Simplified shift history management
  * 4. Improved error handling with specific messages
  */
+@Component
 public class ShiftController {
 
-    private static ShiftController instance;
-    private EmployeeController employeeController;
-    private ShiftRepository shiftRepository;
-    private BranchController branchController;
+    private final EmployeeController employeeController;
+    private final ShiftRepository shiftRepository;
+    private final BranchController branchController;
+    private final ShiftDAO shiftDAO;
+    private final EmployeeAvailabilityDAO availabilityDAO;
     private static final DateTimeFormatter SQL_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    private ShiftController(){
-        BranchRepository branchRepository = new BranchRepository();
-        this.branchController = BranchController.getInstance(branchRepository);
-        this.employeeController = EmployeeController.getInstance(branchRepository);
-        this.shiftRepository = new ShiftRepository();
-        initWeeks();
+    public ShiftController(EmployeeController employeeController, ShiftRepository shiftRepository,
+                           BranchController branchController, ShiftDAO shiftDAO, EmployeeAvailabilityDAO availabilityDAO) {
+        this.employeeController = employeeController;
+        this.shiftRepository = shiftRepository;
+        this.branchController = branchController;
+        this.shiftDAO = shiftDAO;
+        this.availabilityDAO = availabilityDAO;
     }
 
     /**
      * Makes sure every branch has shifts for the current week and the next one,
      * however long ago the system was last used.
      */
-    private void initWeeks() {
+    public void createMissingWeeks() {
         LocalDate weekStart = Shift.currentWeekStart();
         for (Branch branch : branchController.getAllBranches()) {
             createMissingShifts(branch, weekStart);
@@ -71,12 +78,6 @@ public class ShiftController {
         }
     }
 
-    public static ShiftController getInstance(){
-        if (instance == null)
-            instance = new ShiftController();
-        return instance;
-    }
-
     /**
      * Employee availability management methods
      * Now using Branch's ShiftOrganizer directly
@@ -100,7 +101,27 @@ public class ShiftController {
             _picks[i] = shift;
         }
         for (int i : _picks){
-            branch.getShiftOrganizer().addAvailableEmployee(e, i);
+            setAvailable(branch, e, i, true);
+        }
+    }
+
+    private void setAvailable(Branch branch, Employee e, int shiftNum, boolean available) {
+        LocalDate week = branch.getShiftOrganizer().getNewShifts()[shiftNum].getWeekStart();
+        if (available) {
+            branch.getShiftOrganizer().addAvailableEmployee(e, shiftNum);
+        } else {
+            branch.getShiftOrganizer().removeAvailableEmployee(e, shiftNum);
+        }
+        try {
+            for (String role : e.getRoles()) {
+                if (available) {
+                    availabilityDAO.upsertAvailability(e.getUserName(), branch.getBranchID(), week, shiftNum, role);
+                } else {
+                    availabilityDAO.deleteAvailability(e.getUserName(), branch.getBranchID(), week, shiftNum, role);
+                }
+            }
+        } catch (SQLException ex) {
+            throw new RuntimeException("Failed to save availability", ex);
         }
     }
 
@@ -126,9 +147,9 @@ public class ShiftController {
             throw new RuntimeException("changes in availability are not allowed");
         }
         if (branch.getShiftOrganizer().isAvailableEmployee(e, shift)){
-            branch.getShiftOrganizer().removeAvailableEmployee(e, shift);
+            setAvailable(branch, e, shift, false);
         }else{
-            branch.getShiftOrganizer().addAvailableEmployee(e, shift);
+            setAvailable(branch, e, shift, true);
         }
     }
 
@@ -236,7 +257,7 @@ public class ShiftController {
         if (newAmount < 0){
             throw new RuntimeException("insert positive number");
         }
-        if (!Role.getInstance().containsRole(role)){
+        if (!employeeController.checkIfValidRole(role)){
             throw new RuntimeException("illegal role");
         }
         Branch branch = branchController.findBranchById(bid);
@@ -258,9 +279,7 @@ public class ShiftController {
             }
         }
         // Update requirements in DB
-        System.out.println("[DEBUG] updateRequirement: branchId=" + bid + ", weekStart=" + weekStart + ", shiftId=" + shiftNum + ", role=" + role + ", requiredAmount=" + newAmount);
         try {
-            ShiftDAO shiftDAO = new ShiftDAO();
             shiftDAO.updateRequirement(bid, weekStart, shiftNum, role, newAmount);
             // טען מחדש את הדרישות מה-DB
             Map<String, Integer> reqs = shiftDAO.getRequirementsForShift(bid, weekStart, shiftNum);
@@ -270,6 +289,15 @@ public class ShiftController {
             }
         } catch (SQLException e) {
             throw new RuntimeException("Failed to update requirements in DB: " + e.getMessage(), e);
+        }
+    }
+
+    public boolean isAvailableNextWeek(String userName, int branchId, int shiftNum, String role) {
+        try {
+            return availabilityDAO.getAvailableUsernamesForShiftAndRole(
+                    branchId, Shift.currentWeekStart().plusWeeks(1), shiftNum, role).contains(userName);
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load availability", e);
         }
     }
 
@@ -283,15 +311,14 @@ public class ShiftController {
         if (shiftNum < 0 || shiftNum > 13){
             throw new RuntimeException("illegal shift id. please pick 0-13");
         }
-        if (!Role.getInstance().containsRole(role)){
+        if (!employeeController.checkIfValidRole(role)){
             throw new RuntimeException("illegal role");
         }
 
         // שליפת העובדים מה-DB
         try {
-            EmployeeAvailabilityDAO dao = new EmployeeAvailabilityDAO();
             Shift shift = branch.getShiftOrganizer().getNewShifts()[shiftNum];
-            java.util.List<String> usernames = dao.getAvailableUsernamesForShiftAndRole(
+            java.util.List<String> usernames = availabilityDAO.getAvailableUsernamesForShiftAndRole(
                     bid, shift.getWeekStart(), shiftNum, role
             );
             if (usernames.isEmpty()) {
@@ -315,23 +342,19 @@ public class ShiftController {
     public void pickEmployee(String BID, String dayAndType, String role, String employeeName){
         int branchId = convertStringToInt(BID);
         int shiftNum = convertStringToInt(dayAndType);
-//        System.out.println("[DEBUG] ShiftController.pickEmployee: branchId=" + branchId + ", shiftNum=" + shiftNum + ", role=" + role + ", employeeName=" + employeeName);
         if (shiftNum < 0 || shiftNum > 13){
             throw new RuntimeException("illegal shift id. please pick 0-13");
         }
-        if (!Role.getInstance().containsRole(role)){
+        if (!employeeController.checkIfValidRole(role)){
             throw new RuntimeException("illegal role");
         }
         Employee e = employeeController.getEmployee(employeeName);
-//        System.out.println("[DEBUG] employee=" + e);
         if (e == null) {
             throw new RuntimeException("Employee not found: " + employeeName);
         }
-//        System.out.println("[DEBUG] employee.getRoles()=" + e.getRoles());
         if (e.getRoles() == null) {
             throw new RuntimeException("Employee roles is null for: " + employeeName);
         }
-//        System.out.println("[DEBUG] employee.getBranch()=" + e.getBranch());
         if (e.getBranch() == null) {
             throw new RuntimeException("Employee branch is null for: " + employeeName);
         }
@@ -356,20 +379,12 @@ public class ShiftController {
         }
         // עדכן בזיכרון
         shift.addAssignedEmployee(employeeName, role, shift.getStart().format(SQL_TIME_FORMAT), shift.getEnd().format(SQL_TIME_FORMAT));
-//        System.out.println("[DEBUG] ShiftController.pickEmployee: Employee added in memory. Assigned employees: " + shift.getEmployyes());
-//        for (Shift.AssignedEmployee emp : shift.getEmployyes()) {
-//            System.out.println("[DEBUG] AssignedEmployee: name=" + emp.getName() + ", role=" + emp.getRole() + ", start=" + emp.getStart() + ", end=" + emp.getEnd());
-//        }
 
         Shift dbShift = shiftRepository.findById(branchId, shift.getWeekStart(), shift.getShiftID());
         if (dbShift == null) {
             throw new RuntimeException("Shift not found in DB");
         }
         dbShift.addAssignedEmployee(employeeName, role, dbShift.getStart().format(SQL_TIME_FORMAT), dbShift.getEnd().format(SQL_TIME_FORMAT));
-//        System.out.println("[DEBUG] ShiftController.pickEmployee: Employee added to DB shift. Assigned employees: " + dbShift.getEmployyes());
-//        for (Shift.AssignedEmployee emp : dbShift.getEmployyes()) {
-//            System.out.println("[DEBUG] DB AssignedEmployee: name=" + emp.getName() + ", role=" + emp.getRole() + ", start=" + emp.getStart() + ", end=" + emp.getEnd());
-//        }
         shiftRepository.updateShift(dbShift);
 
     }
@@ -442,17 +457,12 @@ public class ShiftController {
         return branch.getShiftOrganizer().showNextWeek();
     }
 
-    public ArrayList<Shift.AssignedEmployee> getDriversInShift(int branchID, int shiftNum) {
+    /** The drivers assigned to one shift of the given week. */
+    public List<Shift.AssignedEmployee> getDriversInShift(int branchID, LocalDate weekStart, int shiftNum) {
         if (shiftNum < 0 || shiftNum > 13) {
             throw new RuntimeException("Illegal shift number. Please choose 0–13.");
         }
-
-        Branch branch = branchController.findBranchById(branchID);
-        if (branch == null) {
-            throw new RuntimeException("Branch not found");
-        }
-
-        Shift shift = branch.getShiftOrganizer().getShift(shiftNum);
+        Shift shift = shiftRepository.findById(branchID, weekStart, shiftNum);
         if (shift == null) {
             throw new RuntimeException("Shift not found");
         }

@@ -1,4 +1,8 @@
 package DomainLayer;
+
+import java.util.List;
+
+import org.springframework.stereotype.Component;
 import java.time.format.DateTimeFormatter;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -12,22 +16,19 @@ import DomainLayer.repository.EmployeeRepository;
 import java.sql.SQLException;
 
 // This class is designed to centralize the business logic related to employees.
+@Component
 public class EmployeeController {
-    private static EmployeeController instance;
-    private EmployeeRepository employeeRepository;
-    private BranchRepository branchRepository;
-    private RoleDAO roleDAO = new RoleDAO();
+    private final EmployeeRepository employeeRepository;
+    private final BranchRepository branchRepository;
+    private final RoleDAO roleDAO;
+    private final EmployeeAvailabilityDAO availabilityDAO;
 
-    public EmployeeController(BranchRepository branchRepository){
+    public EmployeeController(EmployeeRepository employeeRepository, BranchRepository branchRepository,
+                              RoleDAO roleDAO, EmployeeAvailabilityDAO availabilityDAO) {
+        this.employeeRepository = employeeRepository;
         this.branchRepository = branchRepository;
-        this.employeeRepository = new EmployeeRepository();
-    }
-
-    public static EmployeeController getInstance(BranchRepository branchRepository) {
-        if (instance == null) {
-            instance = new EmployeeController(branchRepository);
-        }
-        return instance;
+        this.roleDAO = roleDAO;
+        this.availabilityDAO = availabilityDAO;
     }
 
     public void login(String userName, String password){
@@ -92,7 +93,7 @@ public class EmployeeController {
             if (role.equals("ShiftManager")){
                 e.setShiftManager(true);
                 employeeRepository.updateEmployee(e);
-                for (String _role : Role.getInstance().getRoles()){
+                for (String _role : getRoles()){
                     if (!_role.equals("HrManager") ){
                         roleDAO.assignRoleToEmployee(employeeName, _role);
                     }
@@ -173,11 +174,10 @@ public class EmployeeController {
         if (emp != null && emp.getBranch() != null) {
             // Load availability from DB
             try {
-                EmployeeAvailabilityDAO dao = new EmployeeAvailabilityDAO();
                 int branchId = emp.getBranch().getBranchID();
                 // Availability is always given for next week's shifts
                 LocalDate weekStart = Shift.currentWeekStart().plusWeeks(1);
-                var records = dao.getAvailabilityForEmployee(userName, branchId, weekStart);
+                var records = availabilityDAO.getAvailabilityForEmployee(userName, branchId, weekStart);
                 ShiftOrginizer org = emp.getBranch().getShiftOrganizer();
                 for (var rec : records) {
                     Shift[] shifts = org.getNewShifts();
@@ -225,7 +225,29 @@ public class EmployeeController {
     }
 
     public boolean checkIfValidRole(String role){
-        return Role.getInstance().containsRole(role);
+        return getRoles().contains(role);
+    }
+
+    public List<String> getRoles() {
+        try {
+            return roleDAO.getAllRoles().roles();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load roles", e);
+        }
+    }
+
+    public void createRole(String role) {
+        if (role == null || role.isBlank()) {
+            throw new RuntimeException("Role name cannot be empty");
+        }
+        if (checkIfValidRole(role)) {
+            throw new RuntimeException("This role already exists");
+        }
+        try {
+            roleDAO.addRole(role);
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to add role", e);
+        }
     }
 
     public void exceptionIfInvalidBID(String BID){

@@ -1,15 +1,13 @@
 package test;
 
+import support.DatabaseTest;
+
 import DomainLayer.Status;
 import DomainLayer.inventoryDomain.manager.InventoryManager;
 import ServiceLayer.DeliveryService;
 import ServiceLayer.OrderService;
-import config.DatabaseConfig;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ContextConfiguration;
 import support.DatabaseExtension;
 
 import java.time.LocalDate;
@@ -19,13 +17,13 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The main business process, from a stock shortage to goods on the shelf, through the existing services. */
-@ExtendWith(DatabaseExtension.class)
-@SpringBootTest
-@ContextConfiguration(classes = DatabaseConfig.class)
+@DatabaseTest
 class CoreFlowTest {
 
     private static final int BRANCH = 0;
 
+    @Autowired
+    private DeliveryService deliveryService;
     @Autowired
     private OrderService orderService;
     @Autowired
@@ -46,7 +44,6 @@ class CoreFlowTest {
         orders.keySet().forEach(id -> assertEquals("WAIT", requestStatus(id)));
 
         // Delivery with a driver and a truck
-        DeliveryService deliveryService = new DeliveryService();
         int deliveryId = deliveryService.createNewDelivery();
         assertEquals(Status.success, deliveryService.setSourceForDelivery(deliveryId, BRANCH));
         assertEquals(Status.success, deliveryService.assignDriverForDelivery(deliveryId));

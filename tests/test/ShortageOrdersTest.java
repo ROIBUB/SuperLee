@@ -1,22 +1,18 @@
 package test;
 
+import support.DatabaseTest;
+
 import DomainLayer.inventoryDomain.manager.OrderManager;
-import config.DatabaseConfig;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ContextConfiguration;
 import support.DatabaseExtension;
 
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@ExtendWith(DatabaseExtension.class)
-@SpringBootTest
-@ContextConfiguration(classes = DatabaseConfig.class)
+@DatabaseTest
 class ShortageOrdersTest {
 
     @Autowired

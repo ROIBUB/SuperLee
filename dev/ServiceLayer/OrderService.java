@@ -6,49 +6,13 @@ import org.springframework.stereotype.Service;
 import java.time.*;
 import java.util.*;
 import java.util.Map;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 @Service
 public class OrderService {
     private final OrderManager orderManager;
 
-    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-
     public OrderService(OrderManager orderManager) {
         this.orderManager = orderManager;
-        initScheduler();
-    }
-
-    public void initScheduler() {
-        scheduleDailyClosure(18, 14);
-    }
-
-    private void scheduleDailyClosure(int hour, int minute) {
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime firstRun = now
-                .withHour(hour)
-                .withMinute(minute)
-                .withSecond(0)
-                .withNano(0);
-        if (!firstRun.isAfter(now)) {
-            firstRun = firstRun.plusDays(1);
-        }
-        long initialDelay = Duration.between(now, firstRun).toMillis();
-        long period = Duration.ofDays(1).toMillis();
-
-        scheduler.scheduleAtFixedRate(
-                () -> orderManager.closePeriodicOrdersForTomorrow(),
-                initialDelay,
-                period,
-                TimeUnit.MILLISECONDS
-        );
-    }
-
-    //when we close the application
-    public void shutdownScheduler() {
-        scheduler.shutdown();
     }
 
     // === Supply order methods ===

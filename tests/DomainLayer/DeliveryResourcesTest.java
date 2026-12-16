@@ -1,23 +1,23 @@
 package DomainLayer;
 
+import support.DatabaseTest;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import ServiceLayer.DeliveryService;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import support.DatabaseExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Booking and releasing trucks and drivers. TRUCK1, TRUCK2, TRUCK5 and TRUCK6 need a Driver_A. */
-@ExtendWith(DatabaseExtension.class)
+@DatabaseTest
 class DeliveryResourcesTest {
 
+    @Autowired
     private DeliveryService deliveryService;
 
-    @BeforeEach
-    void setUp() {
-        deliveryService = new DeliveryService();
-    }
+    @Autowired
+    private DeliveryManager deliveryManager;
 
     private int plannedDelivery() throws Exception {
         int id = deliveryService.createNewDelivery();
@@ -101,6 +101,6 @@ class DeliveryResourcesTest {
         assertEquals(0, DatabaseExtension.jdbc().queryForObject(
                 "SELECT COUNT(*) FROM deliveries.truck_schedule WHERE license_plate = 'TRUCK2'", Integer.class));
         assertEquals("Assigned", truckStatus("TRUCK1"));
-        assertEquals("TRUCK1", DeliveryManager.getInstance().getDeliveryById(delivery).getTruck().getLicensePlate());
+        assertEquals("TRUCK1", deliveryManager.getDeliveryById(delivery).getTruck().getLicensePlate());
     }
 }

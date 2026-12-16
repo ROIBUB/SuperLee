@@ -1,5 +1,9 @@
 package DomainLayer.repository;
 
+import java.time.LocalDate;
+
+import org.springframework.stereotype.Repository;
+
 import DataLayer.*;
 import DTO.*;
 import DomainLayer.*;
@@ -9,94 +13,79 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
+/** Deliveries with their orders and reports. Nothing is cached: the database is the only source of truth. */
+@Repository
 public class DeliveryRepository {
 
     private final DeliveryDAO deliveryDAO;
     private final DeliveryReportDAO reportDAO;
-    private final Map<Integer, Delivery> deliveries;
-    private final Map<Integer, DeliveryReport> deliveryReports;
     private final OrderReportDAO orderReportDAO;
     private final DriverAssignmentDAO driverAssignmentDao;
+    private final TruckManager truckManager;
+    private final ShiftController shiftController;
 
-
-    public DeliveryRepository() {
-        this.deliveryDAO = new jdbcDeliveryDAO();
-        this.reportDAO = new jdbcDeliveryReportDAO();
-        this.orderReportDAO = new jdbcOrderReportDAO();
-        this.driverAssignmentDao = new jdbcDriverAssignmentDAO();
-        this.deliveries = new HashMap<>();
-        this.deliveryReports = new HashMap<>();
+    public DeliveryRepository(DeliveryDAO deliveryDAO, DeliveryReportDAO reportDAO, OrderReportDAO orderReportDAO,
+                              DriverAssignmentDAO driverAssignmentDao, TruckManager truckManager, ShiftController shiftController) {
+        this.deliveryDAO = deliveryDAO;
+        this.reportDAO = reportDAO;
+        this.orderReportDAO = orderReportDAO;
+        this.driverAssignmentDao = driverAssignmentDao;
+        this.truckManager = truckManager;
+        this.shiftController = shiftController;
     }
 
     //********************************** Delivery ****************************************** //
 
     public void saveDelivery(Delivery delivery) throws SQLException {
-        int generatedId = deliveryDAO.save(toDTO(delivery));
-
-        delivery.setDeliveryID(generatedId);
-
-        deliveries.put(generatedId, delivery);
+        delivery.setDeliveryID(deliveryDAO.save(toDTO(delivery)));
+        reportDAO.save(toReportDTO(new DeliveryReport(delivery)));
     }
 
     public Delivery getDelivery(int deliveryId) throws SQLException {
-        if (deliveries.containsKey(deliveryId)) {
-            return deliveries.get(deliveryId);
-        }
-
         DeliveryDTO dto = deliveryDAO.getDelivery(deliveryId);
-        if (dto == null) return null;
-
-        Delivery delivery = fromDTO(dto);
-        deliveries.put(deliveryId, delivery);
-
-        return delivery;
+        return dto == null ? null : fromDTO(dto);
     }
 
+    /** Saves the delivery and brings its report up to date. */
     public void updateDelivery(Delivery delivery) throws SQLException {
         deliveryDAO.updateDelivery(toDTO(delivery));
-        deliveries.put(delivery.getDeliveryID(), delivery);
+        DeliveryReport report = getDeliveryReport(delivery);
+        if (report != null) {
+            report.updateReport();
+            reportDAO.updateDeliveryReport(toReportDTO(report));
+        }
     }
 
     public void deleteDelivery(int deliveryId) throws SQLException {
         deliveryDAO.delete(deliveryId);
-        deliveries.remove(deliveryId);
     }
 
     public List<Delivery> getAllDeliveries() throws SQLException {
-        List<DeliveryDTO> deliveryDto = deliveryDAO.getAllDeliveries();
         List<Delivery> allDeliveries = new ArrayList<>();
-
-        for (DeliveryDTO dto : deliveryDto) {
-            Delivery delivery = fromDTO(dto);
-            deliveries.put(delivery.getDeliveryID(), delivery);
-            allDeliveries.add(delivery);
+        for (DeliveryDTO dto : deliveryDAO.getAllDeliveries()) {
+            allDeliveries.add(fromDTO(dto));
         }
-
         return allDeliveries;
     }
 
-    public List<String> getAvailableDriversOrLoad(int branchId, int shiftNum) throws Exception {
-        if (!driverAssignmentDao.hasAssignments(branchId, shiftNum)) {
-            List<Shift.AssignedEmployee> shiftDrivers = ShiftController.getInstance().getDriversInShift(branchId, shiftNum);
-            List<DriverAssignmentDTO> dtos = new ArrayList<>();
-            for (Shift.AssignedEmployee e : shiftDrivers) {
-                dtos.add(new DriverAssignmentDTO(branchId, shiftNum, e.getName(), false));
-            }
-            driverAssignmentDao.insertDriverAssignments(dtos);
-        }
-        return driverAssignmentDao.getUnassignedDrivers(branchId, shiftNum);
+    /** The drivers who work in the shift and are not booked for another delivery. */
+    public List<String> getAvailableDrivers(int branchId, LocalDate weekStart, int shiftNum) {
+        List<String> working = shiftController.getDriversInShift(branchId, weekStart, shiftNum).stream()
+                .map(Shift.AssignedEmployee::getName).toList();
+        driverAssignmentDao.addMissing(branchId, weekStart, shiftNum, working);
+        return driverAssignmentDao.getUnassignedDrivers(branchId, weekStart, shiftNum).stream()
+                .filter(working::contains).toList();
     }
 
-    public void markDriverAsAssigned(int branchId, int shiftNum, String driverName) throws Exception {
-        driverAssignmentDao.markDriverAsAssigned(branchId, shiftNum, driverName);
+    /** Returns false if the driver is already booked in this shift. */
+    public boolean bookDriver(int branchId, LocalDate weekStart, int shiftNum, String driverName) {
+        return driverAssignmentDao.book(branchId, weekStart, shiftNum, driverName);
     }
 
-    public void markDriverAsAvailable(int branchId, int shiftNum, String driverName) throws Exception {
-        driverAssignmentDao.markDriverAsAvailable(branchId, shiftNum, driverName);
+    public void releaseDriver(int branchId, LocalDate weekStart, int shiftNum, String driverName) {
+        driverAssignmentDao.release(branchId, weekStart, shiftNum, driverName);
     }
 
 
@@ -155,41 +144,22 @@ public class DeliveryRepository {
 
     //********************************** DeliveryReport ****************************************** //
 
-    public void saveDeliveryReport(DeliveryReport report) throws SQLException {
-        reportDAO.save(toReportDTO(report));
-        deliveryReports.put(report.getDelivery().getDeliveryID(), report);
+    public DeliveryReport getDeliveryReport(int deliveryId) throws SQLException {
+        Delivery delivery = getDelivery(deliveryId);
+        return delivery == null ? null : getDeliveryReport(delivery);
     }
 
-    public DeliveryReport getDeliveryReport(int deliveryId) throws SQLException {
-        if (deliveryReports.containsKey(deliveryId)) {
-            return deliveryReports.get(deliveryId);
-        }
-
-        DeliveryReportDTO reportDTO = reportDAO.get(deliveryId);
-        if (reportDTO == null) return null;
-
-        DeliveryReport report = fromReportDTO(reportDTO);
-        deliveryReports.put(deliveryId, report);
-        return report;
+    private DeliveryReport getDeliveryReport(Delivery delivery) throws SQLException {
+        DeliveryReportDTO dto = reportDAO.get(delivery.getDeliveryID());
+        return dto == null ? null : fromReportDTO(dto, delivery);
     }
 
     public List<DeliveryReport> getAllDeliveryReports() throws SQLException {
-        List<DeliveryReportDTO> reportDTOs = reportDAO.getAllDeliveryReport();
         List<DeliveryReport> reports = new ArrayList<>();
-
-        for (DeliveryReportDTO dto : reportDTOs) {
-            DeliveryReport report = fromReportDTO(dto);
-            deliveryReports.put(dto.deliveryId(), report);
-            reports.add(report);
+        for (DeliveryReportDTO dto : reportDAO.getAllDeliveryReport()) {
+            reports.add(fromReportDTO(dto, getDelivery(dto.deliveryId())));
         }
-
         return reports;
-    }
-
-
-    public void updateDeliveryReport(DeliveryReport report) throws SQLException {
-        reportDAO.updateDeliveryReport(toReportDTO(report));
-        deliveryReports.put(report.getDelivery().getDeliveryID(), report);
     }
 
     private DeliveryDTO toDTO(Delivery d) {
@@ -220,7 +190,7 @@ public class DeliveryRepository {
         delivery.setDepartureTime(dto.departureTime());
         delivery.setArrivalTime(dto.arrivalTime());
 
-        delivery.setTruck(TruckManager.getInstance().findTruckByLicensePlate(dto.truckLicense()));
+        delivery.setTruck(truckManager.findTruckByLicensePlate(dto.truckLicense()));
         delivery.setDriver(dto.driverId());
         delivery.setSource(dto.branchId());
         delivery.setSourceAdress(dto.sourceAddress());
@@ -248,15 +218,14 @@ public class DeliveryRepository {
     }
 
 
-    private DeliveryReport fromReportDTO(DeliveryReportDTO dto) throws SQLException {
-        Delivery delivery = getDelivery(dto.deliveryId());
+    private DeliveryReport fromReportDTO(DeliveryReportDTO dto, Delivery delivery) throws SQLException {
         DeliveryReport report = new DeliveryReport(delivery);
         report.getOrderReports().addAll(delivery.getOrdersReports());
         report.setSource(dto.sourceAddress());
         report.setSourceId(dto.sourceId());
         report.setTimeStamp(LocalDateTime.parse(dto.timeStamp()));
         report.setDriver(dto.driverId());
-        report.setTruck(TruckManager.getInstance().findTruckByLicensePlate(dto.truckLicense()));
+        report.setTruck(truckManager.findTruckByLicensePlate(dto.truckLicense()));
 
         if (dto.actualDepartureTime() != null) {
             report.setActualDepartureTime(LocalTime.parse(dto.actualDepartureTime()));

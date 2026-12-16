@@ -2,7 +2,7 @@
 -- Dates are relative: demo_day(0) is the Sunday that starts the current week,
 -- so the demo always has one past week, a fully staffed current week and two future weeks.
 
-CREATE FUNCTION pg_temp.demo_day(days integer) RETURNS date AS
+CREATE OR REPLACE FUNCTION pg_temp.demo_day(days integer) RETURNS date AS
 $$ SELECT CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::integer + days $$ LANGUAGE sql;
 
 INSERT INTO employees.branches (branch_id, city, shipping_area, phone, contact_name) VALUES(0, 'Be''er Seva', 1, '08-0000000', 'Branch 0 Contact'),

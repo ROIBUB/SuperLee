@@ -1,5 +1,9 @@
 package DataLayer;
 
+import org.springframework.stereotype.Repository;
+
+import javax.sql.DataSource;
+
 import DTO.DeliveryReportDTO;
 
 import java.sql.Connection;
@@ -9,7 +13,14 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+@Repository
 public class jdbcDeliveryReportDAO implements DeliveryReportDAO {
+    private final DataSource dataSource;
+
+    public jdbcDeliveryReportDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
 
     @Override
     public void save(DeliveryReportDTO report) throws SQLException {
@@ -20,7 +31,7 @@ public class jdbcDeliveryReportDAO implements DeliveryReportDAO {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """;
 
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, report.deliveryId());
             ps.setString(2, report.sourceAddress());
@@ -40,7 +51,7 @@ public class jdbcDeliveryReportDAO implements DeliveryReportDAO {
     @Override
     public DeliveryReportDTO get(int deliveryId) throws SQLException {
         String sql = "SELECT * FROM deliveries.delivery_reports WHERE delivery_id = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, deliveryId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -67,7 +78,7 @@ public class jdbcDeliveryReportDAO implements DeliveryReportDAO {
     public List<DeliveryReportDTO> getAllDeliveryReport() throws SQLException {
         String sql = "SELECT * FROM deliveries.delivery_reports ORDER BY delivery_id";
         List<DeliveryReportDTO> reports = new ArrayList<>();
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
@@ -91,7 +102,7 @@ public class jdbcDeliveryReportDAO implements DeliveryReportDAO {
     @Override
     public void delete(int deliveryId) throws SQLException {
         String sql = "DELETE FROM deliveries.delivery_reports WHERE delivery_id = ?";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, deliveryId);
             ps.executeUpdate();
@@ -115,7 +126,7 @@ public class jdbcDeliveryReportDAO implements DeliveryReportDAO {
         WHERE delivery_id = ?
     """;
 
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, report.sourceAddress());
             ps.setInt(2, report.sourceId());
@@ -140,7 +151,7 @@ public class jdbcDeliveryReportDAO implements DeliveryReportDAO {
     @Override
     public void deleteNonCompletedReports() throws SQLException {
         String sql = "DELETE FROM deliveries.delivery_reports WHERE status NOT IN ('completed', 'cancelled')";
-        try (Connection conn = DatabaseConnector.getConnection();
+        try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.executeUpdate();
         }

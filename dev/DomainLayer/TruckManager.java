@@ -1,10 +1,11 @@
 package DomainLayer;
 
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+
 import DTO.EstimateWeeklyWeightDto;
 import DTO.TruckDTO;
-import DTO.TruckScheduleDTO;
-import DataLayer.EstimateWeeklyWeightDao;
-import DataLayer.TruckDAO;
 import DomainLayer.repository.EstimateWeeklyWeightRepository;
 import DomainLayer.repository.TruckRepository;
 
@@ -14,19 +15,18 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+@Component
 public class TruckManager {
 
-    private final TruckRepository truckRepository = new TruckRepository();
-    private static TruckManager instance = null;
-    private EstimateWeeklyWeightRepository estimateWeeklyWeightRepository;
+    private final TruckRepository truckRepository;
+    private final EstimateWeeklyWeightRepository estimateWeeklyWeightRepository;
+    private final ShiftController shiftController;
 
-    private TruckManager() {}
-
-    public static TruckManager getInstance() {
-        if (instance == null) {
-            instance = new TruckManager();
-        }
-        return instance;
+    public TruckManager(TruckRepository truckRepository, EstimateWeeklyWeightRepository estimateWeeklyWeightRepository,
+                        ShiftController shiftController) {
+        this.truckRepository = truckRepository;
+        this.estimateWeeklyWeightRepository = estimateWeeklyWeightRepository;
+        this.shiftController = shiftController;
     }
 
     public Status createTruck(String licensePlate, String licenseType, double weight,
@@ -67,9 +67,19 @@ public class TruckManager {
         return stringBuilder.toString();
     }
 
-    public TruckSchedule getTruckSchedule(String licensePlate, int shiftNumber) {
-        return truckRepository.getSchedule(licensePlate, shiftNumber);
+    public TruckSchedule getTruckSchedule(String licensePlate, LocalDate weekStart, int shiftNumber) {
+        return truckRepository.getSchedule(licensePlate, weekStart, shiftNumber);
     }
+
+    /** Returns false if another delivery has already booked the truck for this shift. */
+    public boolean bookTruck(String licensePlate, LocalDate weekStart, int shiftNumber, int deliveryId) {
+        return truckRepository.bookTruck(licensePlate, weekStart, shiftNumber, deliveryId);
+    }
+
+    public void releaseTruck(String licensePlate, LocalDate weekStart, int shiftNumber, int deliveryId) {
+        truckRepository.releaseTruck(licensePlate, weekStart, shiftNumber, deliveryId);
+    }
+
     private List<Truck> getAllTrucksSortedByWeight() throws SQLException {
         List<Truck> trucks = truckRepository.getAllTrucks(); // נניח שיש לך פונקציה כזו
         trucks.sort(Comparator.comparingDouble(Truck::getMaxWeight).reversed());
@@ -115,7 +125,7 @@ public class TruckManager {
             LicenseType license = truck.getRequiredLicense(); // מחזיר "C" או "C1"
             String role = "Driver_" + license;
 
-            ShiftController.getInstance().changeRequirement(String.valueOf(branchId), String.valueOf(shiftId), role, "1");
+            shiftController.changeRequirement(String.valueOf(branchId), String.valueOf(shiftId), role, "1");
         }
         return weight;
     }
@@ -130,18 +140,6 @@ public class TruckManager {
             case SATURDAY -> 12;
         };
         return isEvening ? base+1:base;
-    }
-
-    public void updateTruckSchedule(TruckSchedule schedule) {
-        truckRepository.updateSchedule(schedule);
-    }
-
-    public void clearTruckSchedulesForNewWeek() {
-        truckRepository.clearSchedules();
-    }
-
-    public void addTruckSchedule(TruckScheduleDTO schedule) {
-        truckRepository.addSchedule(schedule);
     }
 
     public void restartTruckSchedule(){

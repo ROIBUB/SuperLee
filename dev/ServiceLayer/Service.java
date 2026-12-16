@@ -7,23 +7,17 @@ import java.sql.SQLException;
 import java.util.List;
 
 // This class is designed to link the domain layer to the presentation layer.
+@org.springframework.stereotype.Service
 public class Service {
-    private ShiftService shiftService;
-    private UserService userService;
-    private BranchService branchService;
-    private DeliveryService deliveryService;
-    private TruckService truckService;
+    private final ShiftService shiftService;
+    private final UserService userService;
+    private final BranchService branchService;
 
-    public Service(){
-        shiftService = new ShiftService();
-        userService = new UserService();
-        branchService = new BranchService();
-        deliveryService = new DeliveryService();
-        truckService = new TruckService();
-        deliveryService = new DeliveryService();
-        truckService = new TruckService();
+    public Service(ShiftService shiftService, UserService userService, BranchService branchService) {
+        this.shiftService = shiftService;
+        this.userService = userService;
+        this.branchService = branchService;
     }
-
 
     // regular user
     public

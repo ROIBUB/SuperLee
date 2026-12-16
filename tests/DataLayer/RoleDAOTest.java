@@ -1,17 +1,20 @@
 package DataLayer;
 
+import support.DatabaseTest;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import support.DatabaseExtension;
 
 import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@ExtendWith(DatabaseExtension.class)
+@DatabaseTest
 class RoleDAOTest {
 
-    private final RoleDAO dao = new RoleDAO();
+    @Autowired
+    private RoleDAO dao;
 
     @Test
     void addAssignRemoveAndDeleteRole() throws SQLException {

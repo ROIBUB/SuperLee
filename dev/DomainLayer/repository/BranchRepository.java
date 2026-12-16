@@ -1,5 +1,11 @@
 package DomainLayer.repository;
 
+import org.springframework.context.annotation.Lazy;
+
+import org.springframework.stereotype.Repository;
+
+import javax.sql.DataSource;
+
 import DataLayer.BranchDAO;
 import DTO.BranchDTO;
 import java.sql.SQLException;
@@ -18,9 +24,20 @@ import java.util.Collections;
  * Repository class for managing Branch entities and their relationships with shifts.
  * Handles conversion between DTOs and domain entities, and manages the loading of related data.
  */
+@Repository
 public class BranchRepository {
-    private BranchDAO branchDAO = new BranchDAO();
-    private ShiftRepository shiftRepository = new ShiftRepository();
+    private final BranchDAO branchDAO;
+    private final ShiftRepository shiftRepository;
+    private final EmployeeRepository employeeRepository;
+    private final DataSource dataSource;
+
+    public BranchRepository(BranchDAO branchDAO, ShiftRepository shiftRepository,
+                            @Lazy EmployeeRepository employeeRepository, DataSource dataSource) {
+        this.branchDAO = branchDAO;
+        this.shiftRepository = shiftRepository;
+        this.employeeRepository = employeeRepository;
+        this.dataSource = dataSource;
+    }
 
     /**
      * Splits shifts into current week, next week, and history based on their week start date.
@@ -144,7 +161,6 @@ public class BranchRepository {
             }
 
             // --- Load all employees in one batch and assign to branches ---
-            EmployeeRepository employeeRepository = new EmployeeRepository();
             List<Employee> allEmployees = employeeRepository.getAllEmployees(branchMap);
             for (Employee e : allEmployees) {
                 Branch branch = e.getBranch();
@@ -168,7 +184,7 @@ public class BranchRepository {
             }
 
             // --- Batch load all availability for all shifts ---
-            try (java.sql.Connection conn = DataLayer.DatabaseConnector.getConnection()) {
+            try (java.sql.Connection conn = dataSource.getConnection()) {
                 for (Shift shift : allShifts) {
                     ArrayList<String> availableEmployees = shiftRepository.getShiftDAO().getAvailableEmployeesForShift(
                         conn,
@@ -265,7 +281,6 @@ public class BranchRepository {
             branchMap.put(branch.getBranchID(), branch);
 
             // Load employees for this branch
-            EmployeeRepository employeeRepository = new EmployeeRepository();
             List<Employee> branchEmployees = employeeRepository.getEmployeesByBranch(branchID, branchMap);
             
             for (Employee e : branchEmployees) {
@@ -323,17 +338,11 @@ public class BranchRepository {
         }
     }
 
-    public List<String> getActiveEmployeeUsernamesByBranch(int branchId) {
-        // Implementation of getActiveEmployeeUsernamesByBranch method
-        // This is a placeholder and should be implemented based on your actual implementation
-        return new ArrayList<>();
-    }
-
-    public void printActiveEmployeeUsernamesByBranch(int branchId) {
-        List<String> usernames = getActiveEmployeeUsernamesByBranch(branchId);
-        Collections.sort(usernames);
-        for (String username : usernames) {
-            System.out.println(username);
+    public List<Integer> getBranchIds() {
+        try {
+            return branchDAO.getAll().stream().map(BranchDTO::branchId).sorted().toList();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load branches from DB", e);
         }
     }
-} 
+}

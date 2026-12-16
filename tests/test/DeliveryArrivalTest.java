@@ -1,5 +1,8 @@
 package test;
 
+import support.DatabaseTest;
+import DomainLayer.repository.DeliveryRepository;
+
 import DomainLayer.Delivery;
 import DomainLayer.DeliveryManager;
 import DomainLayer.DeliveryStatus;
@@ -7,13 +10,9 @@ import DomainLayer.Status;
 import DomainLayer.TruckManager;
 import ServiceLayer.DeliveryService;
 import ServiceLayer.OrderService;
-import config.DatabaseConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ContextConfiguration;
 import support.DatabaseExtension;
 
 import java.time.LocalDate;
@@ -23,9 +22,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** An order can be received only after its delivery has reached the branch. */
-@ExtendWith(DatabaseExtension.class)
-@SpringBootTest
-@ContextConfiguration(classes = DatabaseConfig.class)
+@DatabaseTest
 class DeliveryArrivalTest {
 
     private static final int BRANCH_0_ORDER = 2;
@@ -34,19 +31,27 @@ class DeliveryArrivalTest {
     @Autowired
     private OrderService orderService;
 
+    @Autowired
     private DeliveryService deliveryService;
+    @Autowired
+    private DeliveryManager deliveryManager;
+    @Autowired
+    private TruckManager truckManager;
+    @Autowired
+    private DeliveryRepository deliveryRepository;
+
     private int deliveryId;
 
     @BeforeEach
     void dispatchADeliveryToBothBranches() throws Exception {
-        deliveryService = new DeliveryService();
         deliveryId = deliveryService.createNewDelivery();
         deliveryService.setSourceForDelivery(deliveryId, 0);
 
-        Delivery delivery = DeliveryManager.getInstance().getDeliveryById(deliveryId);
-        delivery.setTruck(TruckManager.getInstance().findTruckByLicensePlate("TRUCK1"));
+        Delivery delivery = deliveryManager.getDeliveryById(deliveryId);
+        delivery.setTruck(truckManager.findTruckByLicensePlate("TRUCK1"));
         delivery.setDriver("e_1_b0_Driver_C");
         delivery.setStatus(DeliveryStatus.assignedDriver);
+        deliveryRepository.updateDelivery(delivery);
 
         assertEquals(Status.success, deliveryService.addOrderToDelivery(deliveryId, 0, BRANCH_0_ORDER));
         assertEquals(Status.success, deliveryService.addOrderToDelivery(deliveryId, 1, BRANCH_1_ORDER));
@@ -110,10 +115,8 @@ class DeliveryArrivalTest {
 
     @Test
     void theDeliveryCanContinueAfterARestart() throws Exception {
-        DatabaseExtension.resetSingletons();
-        deliveryService = new DeliveryService();
 
-        Delivery reloaded = DeliveryManager.getInstance().getDeliveryById(deliveryId);
+        Delivery reloaded = deliveryManager.getDeliveryById(deliveryId);
         assertEquals(2, reloaded.getOrdersReports().size());
         assertEquals(LocalDate.now(), reloaded.getDeliveryDate());
         assertTrue(deliveryService.showDeliveryReport(deliveryId).contains("orderId=" + BRANCH_0_ORDER));

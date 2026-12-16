@@ -13,9 +13,9 @@ public class SystemReportsMenu {
     private final Scanner scanner = new Scanner(System.in);
     private String curRole;
 
-    SystemReportsMenu() {
-        this.deliveryService = new DeliveryService();
-        this.truckService = new TruckService();
+    SystemReportsMenu(DeliveryService deliveryService, TruckService truckService) {
+        this.deliveryService = deliveryService;
+        this.truckService = truckService;
     }
 
     public void showSystemReports() throws Exception{

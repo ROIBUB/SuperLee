@@ -1,5 +1,7 @@
 package ServiceLayer;
 
+import org.springframework.stereotype.Service;
+
 import DomainLayer.*;
 
 import java.sql.SQLException;
@@ -7,11 +9,12 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Collection;
 
+@Service
 public class TruckService {
     private final TruckManager truckManager;
 
-    public TruckService() {
-        this.truckManager = TruckManager.getInstance();
+    public TruckService(TruckManager truckManager) {
+        this.truckManager = truckManager;
     }
 
     public void restartSystem() throws SQLException {
@@ -29,7 +32,7 @@ public class TruckService {
         } catch (IllegalArgumentException e) {
             return Status.invalidInput;
         }
-        return TruckManager.getInstance().createTruck(licensePlate, licenseType, weight, maxWeight,
+        return truckManager.createTruck(licensePlate, licenseType, weight, maxWeight,
                 true, model);
     }
     public Status sendShifts() throws SQLException {

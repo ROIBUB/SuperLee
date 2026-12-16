@@ -1,17 +1,18 @@
 package ServiceLayer;
 
+import org.springframework.stereotype.Service;
+
 import DomainLayer.*;
 import DomainLayer.repository.BranchRepository;
 
+@Service
 public class ShiftService {
-    private ShiftController shiftController;
-    private EmployeeController employeeController;
-    private BranchService branchService;
+    private final ShiftController shiftController;
+    private final BranchService branchService;
 
-    public ShiftService() {
-        shiftController = ShiftController.getInstance();
-        branchService = new BranchService();
-        employeeController = EmployeeController.getInstance(new BranchRepository());
+    public ShiftService(ShiftController shiftController, BranchService branchService) {
+        this.shiftController = shiftController;
+        this.branchService = branchService;
     }
 
     public Response pickAvailability(String userName, String requiredShifts){
@@ -22,8 +23,6 @@ public class ShiftService {
             msg = "Availability picked successfully!";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -38,8 +37,6 @@ public class ShiftService {
             msg = shiftController.showMyAvailability(userName);
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -55,8 +52,6 @@ public class ShiftService {
             msg = "Availability changed successfully!";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -71,8 +66,6 @@ public class ShiftService {
             msg = shiftController.showCurrentWeek(employeeName);
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -87,8 +80,6 @@ public class ShiftService {
             msg = shiftController.showNextWeek(employeeName);
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -103,8 +94,6 @@ public class ShiftService {
             msg = shiftController.showMyHistory(userName);
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -120,8 +109,6 @@ public class ShiftService {
             msg = "Hours reported successfully!";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -138,8 +125,6 @@ public class ShiftService {
             msg = shiftController.HR_showCurrentWeek(BID);
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -154,8 +139,6 @@ public class ShiftService {
             msg = shiftController.HR_showNextWeek(BID);
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -178,8 +161,6 @@ public class ShiftService {
             msg = sb.toString();
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -200,8 +181,6 @@ public class ShiftService {
             msg = "Availability changes allowed.";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -222,8 +201,6 @@ public class ShiftService {
             msg = "Availability changes disabled.";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -244,8 +221,6 @@ public class ShiftService {
             msg = "Vacation set successfully.";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -272,8 +247,6 @@ public class ShiftService {
             }
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -294,8 +267,6 @@ public class ShiftService {
             msg = "Time changed successfully.";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -315,8 +286,6 @@ public class ShiftService {
             msg = shiftController.showAvailableEmployees(BID, dayAndType, role);
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -335,23 +304,11 @@ public class ShiftService {
             }
             shiftController.pickEmployee(BID, dayAndType, role, employeeName);
             msg = "Employee picked successfully.";
-            // בדוק זמינות ישירות מה-DB
-            try {
-                DataLayer.EmployeeAvailabilityDAO dao = new DataLayer.EmployeeAvailabilityDAO();
-                int branchId = Integer.parseInt(BID);
-                int shiftNum = Integer.parseInt(dayAndType);
-                java.time.LocalDate weekStart = shiftController.getShift(branchId, shiftNum).getWeekStart();
-                java.util.List<String> available = dao.getAvailableUsernamesForShiftAndRole(branchId, weekStart, shiftNum, role);
-                if (!available.contains(employeeName)) {
-                    msg += " Note: This employee did not mark availability for this shift.";
-                }
-            } catch (java.sql.SQLException ex) {
-                msg += " [WARNING] Could not verify availability from DB: " + ex.getMessage();
+            if (!shiftController.isAvailableNextWeek(employeeName, Integer.parseInt(BID), Integer.parseInt(dayAndType), role)) {
+                msg += " Note: This employee did not mark availability for this shift.";
             }
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -380,8 +337,6 @@ public class ShiftService {
             msg = "Next week published successfully.";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -402,8 +357,6 @@ public class ShiftService {
             msg = "Week set as current.";
         }
         catch (RuntimeException e){
-            e.printStackTrace();
-            System.err.println("[ERROR] Exception in ShiftService: " + e.getMessage());
             error = true;
             msg = e.getMessage();
         }
@@ -413,9 +366,5 @@ public class ShiftService {
 
     public ShiftController getShiftController() {
         return shiftController;
-    }
-
-    public void setShiftController(ShiftController shiftController) {
-        this.shiftController = shiftController;
     }
 }
