@@ -9,28 +9,24 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <spring.version>5.3.34</spring.version>
+        <flyway.version>11.20.3</flyway.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
-
-    <repositories>
-        <repository>
-            <id>central</id>
-            <url>https://repo.maven.apache.org/maven2</url>
-        </repository>
-    </repositories>
 
     <dependencies>
 
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-jdbc</artifactId>
-            <version>5.3.34</version>
+            <version>${spring.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-context</artifactId>
-            <version>5.3.34</version>
+            <version>${spring.version}</version>
         </dependency>
 
 
@@ -41,7 +37,17 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-            <version>42.7.3</version> <!-- או כל גרסה עדכנית אחרת -->
+            <version>42.7.15</version>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+            <version>${flyway.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+            <version>${flyway.version}</version>
         </dependency>
 
 
@@ -74,11 +80,19 @@
             <version>5.11.0</version>
             <scope>test</scope>
         </dependency>
+
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>${testcontainers.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
-        <!-- מקור הקוד הוא בתיקיית dev -->
+        <!-- The original academic layout: sources in dev, tests in tests -->
         <sourceDirectory>${project.basedir}/dev</sourceDirectory>
+        <testSourceDirectory>${project.basedir}/tests</testSourceDirectory>
 
         <resources>
             <resource>
@@ -91,24 +105,20 @@
         </resources>
 
         <plugins>
-            <!-- קומפילציה -->
+            <!-- Compilation -->
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.10.1</version>
-                <configuration>
-                    <source>${maven.compiler.source}</source>
-                    <target>${maven.compiler.target}</target>
-                </configuration>
+                <version>3.14.1</version>
             </plugin>
 
-            <!-- הרצת טסטים -->
+            <!-- Tests -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>2.22.2</version>
+                <version>3.5.5</version>
             </plugin>
 
-            <!-- בניית JAR כולל תלויות -->
+            <!-- Runnable JAR with all dependencies -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-assembly-plugin</artifactId>
@@ -119,7 +129,7 @@
                     </descriptorRefs>
                     <archive>
                         <manifest>
-                            <mainClass>PresentationLayer.Main</mainClass> <!-- ודאי שזה שם המחלקה הראשית -->
+                            <mainClass>PresentationLayer.Main</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
