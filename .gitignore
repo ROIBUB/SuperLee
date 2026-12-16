@@ -25,3 +25,11 @@ Thumbs.db
 *.bak
 *.bak_*
 *.dump
+
+# Frontend
+node_modules/
+frontend/dist/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
