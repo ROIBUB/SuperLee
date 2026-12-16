@@ -44,3 +44,37 @@ Details and what is not covered: `FINAL_IMPLEMENTATION_REPORT.md`.
 
 1. Audit the Java dependencies and their licences.
 2. Decisions for the owner before publishing: `docs/PUBLICATION_REVIEW.md`.
+
+# Portfolio readiness (started 2026-12-16)
+
+Not allowed without the owner: push, remote repository, deployment, purchases, history rewrite, deleting local
+data or volumes, changing the academic project, publishing team members' details, choosing a licence.
+Compose checks use their own project name and ports (`-p superlee-verify`), never the default project.
+Interview and resume documents are private and live outside the repository (`../SuperLee-private/`, Hebrew for interviews).
+
+## Round 1 - UI/UX and product
+- [ ] 11 Business checks first: availability conflicts, cross-branch scheduling, dashboard branch scope, order ids per branch
+- [ ] 2 Design system: light default, dark contrast, consistent sizes, short transitions, reduced motion, hover/focus/disabled, styled accessible date picker
+- [ ] 3 Sidebar (thin scrollbar, collapsible groups saved, active group open, initials avatar, no clipping) and header (branch, user; sticky without covering)
+- [ ] 4 Login: keep design, responsive and accessibility polish only
+- [ ] 5 Dashboard: greeting with display name, date, branch and data scope; action icons and hierarchy; KPI icons/semantic colours; date range for charts, clear dates, table view; pending action icons, urgency, branch
+- [ ] 6 Employees: initials, role colours, summary cards (active, per branch, contracts ending with adjustable threshold), openable rows, better detail page
+- [ ] 7 Schedule: aligned morning/evening, day/evening look, staffing progress and missing, availability warnings, compact view, drag feedback, touch, keyboard, rollback
+- [ ] 8 Products: summary cards, stock level bar against minimum, emphasis, openable rows
+- [ ] 9 Delivery wizard: stepper with circles and line, order table with search/filter and fixed summary, expandable dates, capacity use, licence match, reasons, keep choices, mobile
+- [ ] 10 Tables everywhere relevant: search, sort, filter, pagination, clear filters, result count, states, responsive
+
+## Round 2 - reliability, security, QA
+- [ ] 12 TLS terminating proxy: forwarded headers, trusted proxies only, narrow CORS, per-client login limit, integration tests, local HTTPS check
+- [ ] 13 JWT secret, BCrypt, session expiry and logout, permissions, demo accounts cannot break access, demo/prod separation, Swagger exposure
+- [ ] 14 Demo data consistent and current, reset checked in isolation, shared environment notice
+- [ ] 15 Tests: backend, component and browser lists of the request
+- [ ] 16 Visual QA with screenshots at 390/768/1366/1920, both themes, keyboard, names, contrast
+- [ ] 17 Dependencies (Java, npm runtime and dev), licences, secrets in files and history, personal data (never print values)
+- [ ] 18 README steps verified in isolation, compose, health, migrations new and upgrade, persistence, PowerShell, `.env` without Docker
+
+## Round 3 - portfolio and publication
+- [ ] 19 Repository tidy  - [ ] 20 README (18 sections, Mermaid)  - [ ] 21 14 screenshots
+- [ ] 22 docs/GITHUB_PUBLICATION_GUIDE.md  - [ ] 23 docs/DEPLOYMENT_GUIDE.md and config files
+- [ ] 24 private INTERVIEW_PREPARATION.md (Hebrew)  - [ ] 25 private resume bullets (5 targets x 3)
+- [ ] 28 PORTFOLIO_READINESS_REPORT.md and Hebrew summary (13 items)
