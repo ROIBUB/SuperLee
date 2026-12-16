@@ -65,13 +65,14 @@ Interview and resume documents are private and live outside the repository (`../
 - [x] 10 Tables everywhere relevant: search, sort, filter, pagination, clear filters, result count, states, responsive
 
 ## Round 2 - reliability, security, QA
-- [ ] 12 TLS terminating proxy: forwarded headers, trusted proxies only, narrow CORS, per-client login limit, integration tests, local HTTPS check
-- [ ] 13 JWT secret, BCrypt, session expiry and logout, permissions, demo accounts cannot break access, demo/prod separation, Swagger exposure
-- [ ] 14 Demo data consistent and current, reset checked in isolation, shared environment notice
-- [ ] 15 Tests: backend, component and browser lists of the request
-- [ ] 16 Visual QA with screenshots at 390/768/1366/1920, both themes, keyboard, names, contrast
-- [ ] 17 Dependencies (Java, npm runtime and dev), licences, secrets in files and history, personal data (never print values)
-- [ ] 18 README steps verified in isolation, compose, health, migrations new and upgrade, persistence, PowerShell, `.env` without Docker
+- [x] 12 TLS terminating proxy: forwarded headers, trusted proxies only, narrow CORS, per-client login limit, integration tests, local HTTPS check
+- [x] 13 JWT secret, BCrypt, session expiry and logout, permissions, demo accounts cannot break access, demo/prod separation, Swagger exposure
+- [x] 14 Demo data consistent and current, reset checked in isolation, shared environment notice
+- [x] 15 Tests: backend, component and browser lists of the request
+- [x] 16 Visual QA with screenshots at 390/768/1366/1920, both themes, keyboard, names, contrast
+- [ ] 17 Done: Java (143, OSV) and npm (runtime and dev) audits with no known vulnerabilities, licences, author e-mails.
+      Open: secret scan of files and history - the permission classifier refused the local gitleaks run
+- [x] 18 README steps verified in isolation, compose, health, migrations new and upgrade, persistence, PowerShell, `.env` without Docker
 
 ## Round 3 - portfolio and publication
 - [ ] 19 Repository tidy  - [ ] 20 README (18 sections, Mermaid)  - [ ] 21 14 screenshots

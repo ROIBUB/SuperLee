@@ -38,6 +38,22 @@ class DemoVisitorTest extends ApiTest {
                 WHERE e.branch_id <> a.branch_id"""));
     }
 
+    // A manager may assign somebody who did not offer the shift, and the schedule keeps saying so
+    @Test
+    void assigningSomebodyWhoDidNotOfferTheShiftStaysVisible() throws Exception {
+        String hr = demo("hr-manager");
+        LocalDate today = LocalDate.now();
+        String week = "/shifts/branches/0/weeks/" + today.plusDays(7 - today.getDayOfWeek().getValue() % 7);
+        List<String> notOffered = JsonPath.read(body(week + "/10/candidates?role=Cashier", hr), "$[?(@.available == false && @.assigned == false)].username");
+        String employee = notOffered.get(0);
+
+        mvc.perform(post(week + "/10/employees", hr, "{\"username\":\"" + employee + "\",\"role\":\"Cashier\"}")).andExpect(status().is2xxSuccessful());
+
+        List<Boolean> available = JsonPath.read(body(week, hr), "$.shifts[?(@.shiftId == 10)].employees[?(@.username == '" + employee + "')].available");
+        assertEquals(List.of(false), available);
+        mvc.perform(post(week + "/10/employees", hr, "{\"username\":\"" + employee + "\",\"role\":\"Cashier\"}")).andExpect(status().is4xxClientError());
+    }
+
     @Test
     void theStaffOfThisWeekHadOfferedTheirShifts() {
         assertEquals(0, count("""
