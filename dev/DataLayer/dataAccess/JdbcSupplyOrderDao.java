@@ -107,8 +107,10 @@ public class JdbcSupplyOrderDao implements SupplyOrderDao {
     }
 
     @Override
-    public void updateArrivalDate(int orderId, LocalDate arrivalDate) {
-        jdbc.update("UPDATE supply_orders SET arrival_date = ? WHERE order_id = ?", arrivalDate, orderId);
+    public boolean markAsReceived(int orderId, LocalDate arrivalDate) {
+        // The status condition lets only one of two simultaneous receipts succeed
+        return jdbc.update("UPDATE supply_orders SET order_status = 'Received', arrival_date = ? " +
+                "WHERE order_id = ? AND order_status = 'Ordered'", arrivalDate, orderId) == 1;
     }
 
     @Override

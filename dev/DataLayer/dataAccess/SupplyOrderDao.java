@@ -10,7 +10,8 @@ public interface SupplyOrderDao {
     List<SupplyOrderDto> findAll();
     void delete(int orderId);
     void updateStatus(int orderId, String status);
-    void updateArrivalDate(int orderId, LocalDate date);
+    /** Returns false if the order was not waiting to be received. */
+    boolean markAsReceived(int orderId, LocalDate arrivalDate);
 
     List<SupplyOrderDto> findOrdersByProductId(int productId);
     List<SupplyOrderDto> findByDateRange(LocalDate start, LocalDate end);

@@ -3,12 +3,16 @@ package config;
 import DataLayer.DatabaseConnector;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import javax.sql.DataSource;
 import java.util.Properties;
 
 @Configuration
+@EnableTransactionManagement
 @ComponentScan(basePackages = {
         "config", "ServiceLayer", "DataLayer", "DomainLayer", "DTO", "PresentationLayer"
 })
@@ -45,6 +49,11 @@ public class DatabaseConfig {
         }
     }
 
+
+    @Bean
+    public PlatformTransactionManager transactionManager(DataSource dataSource) {
+        return new DataSourceTransactionManager(dataSource);
+    }
 
     @Bean(name = "jdbcTemplate")
     @Primary

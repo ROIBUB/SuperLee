@@ -13,6 +13,7 @@ import DomainLayer.inventoryDomain.supplier.Supplier;
 import DomainLayer.inventoryDomain.supplier.SupplierProductDiscount;
 import DomainLayer.repository.inventoryRepo.*;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 
 import java.time.LocalDate;
@@ -504,18 +505,25 @@ public class OrderManager {
      */
 
 
+    @Transactional // the status change and the new items are saved together or not at all
     public Map<Integer, List<Integer>> receivedOrder(int orderId, List<LocalDate> expiryDates, int branchId) {
         SupplyOrder order = supplyOrderRepository.findById(orderId).orElse(null);
         if (order == null || order.getOrderStatus() != SupplyOrderStatus.Ordered || !isSupplyOrderArrived(branchId, orderId)) {
             return Collections.emptyMap();
         }
 
+        List<OrderLine> lines = order.getLines();
+        if (expiryDates.size() != lines.size()) {
+            throw new IllegalArgumentException("Expected " + lines.size() + " expiry dates but got " + expiryDates.size());
+        }
+
         order.setArrivalDate(LocalDate.now());
         order.setOrderStatus(SupplyOrderStatus.Received);
-        supplyOrderRepository.updateStatusAndArrivalDate(order);
+        if (!supplyOrderRepository.markAsReceived(order)) {
+            return Collections.emptyMap();
+        }
 
         Map<Integer, List<Integer>> createdMap = new LinkedHashMap<>();
-        List<OrderLine> lines = order.getLines();
 
         for (int i = 0; i < lines.size(); i++) {
             OrderLine line = lines.get(i);

@@ -56,9 +56,8 @@ public class SupplyOrderRepository {
         dao.updateStatus(order.getOrderID(), order.getOrderStatus().name());
     }
 
-    public void updateStatusAndArrivalDate(SupplyOrder order) {
-        dao.updateStatus(order.getOrderID(), order.getOrderStatus().name());
-        dao.updateArrivalDate(order.getOrderID(), order.getArrivalDate());
+    public boolean markAsReceived(SupplyOrder order) {
+        return dao.markAsReceived(order.getOrderID(), order.getArrivalDate());
     }
 
     public List<SupplyOrder> findOrdersByProductId(int productId) {
