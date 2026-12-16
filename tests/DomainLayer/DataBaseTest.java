@@ -1,51 +1,39 @@
 package DomainLayer;
 
-
-
-import DataLayer.DatabaseConnector;
+import DomainLayer.repository.DeliveryRepository;
+import DomainLayer.repository.DeliveryRequestRepository;
 import DataLayer.JdbcDeliveryRequestDao;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.junit.jupiter.api.extension.ExtendWith;
+import support.DatabaseExtension;
 
-import java.sql.SQLException;
-import java.util.*;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-
+@ExtendWith(DatabaseExtension.class)
 public class DataBaseTest {
 
     private DeliveryRepository deliveryRepo;
     private DeliveryRequestRepository deliveryRequestRepository;
-    private static JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setup() {
         deliveryRepo = new DeliveryRepository();
-        DatabaseConnector.initialize("config.properties");
-        jdbcTemplate = new JdbcTemplate(DatabaseConnector.getDataSource());
-        this.deliveryRequestRepository = new DeliveryRequestRepository(new JdbcDeliveryRequestDao(jdbcTemplate));
+        deliveryRequestRepository = new DeliveryRequestRepository(new JdbcDeliveryRequestDao(DatabaseExtension.jdbc()));
     }
-
 
     @Test
     public void getTodayOrdersTest() {
-        deliveryRequestRepository.getTodayOrders();
-        int size = deliveryRequestRepository.getTodayOrders().size();
-        assertTrue(size > 0);
+        assertTrue(deliveryRequestRepository.getTodayOrders().size() > 0);
     }
 
     @Test
     public void getDriversInShift() throws Exception {
-        List<String> drivers = deliveryRepo.getAvailableDriversOrLoad(0, 8);
-        for (String driver : drivers) {
-            System.out.println(driver);
-        }
-        int size = drivers.size();
-        assertTrue(size > 0);
+        // The original test used shift 8, which only matched when it ran on a Thursday morning
+        int todayMorningShift = java.time.LocalDate.now().getDayOfWeek().getValue() % 7 * 2;
+        List<String> drivers = deliveryRepo.getAvailableDriversOrLoad(0, todayMorningShift);
+        assertTrue(drivers.size() > 0);
     }
 }
-
-

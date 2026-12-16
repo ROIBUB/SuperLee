@@ -1,23 +1,26 @@
 package test;
 
 import config.DatabaseConfig;
-import DomainLayer.discount.Discount;
-import DomainLayer.discount.DiscountTargetType;
-import DomainLayer.inventory.*;
+import DomainLayer.inventoryDomain.discount.Discount;
+import DomainLayer.inventoryDomain.discount.DiscountTargetType;
+import DomainLayer.inventoryDomain.inventory.*;
 import DomainLayer.inventoryDomain.manager.*;
-import DomainLayer.inventoryDomain.manager.orders.OrderLine;
-import DomainLayer.repository.*;
+import DomainLayer.inventoryDomain.orders.OrderLine;
+import DomainLayer.repository.inventoryRepo.*;
 import DomainLayer.inventoryDomain.supplier.Supplier;
 import DomainLayer.inventoryDomain.supplier.SupplierProductDiscount;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ContextConfiguration;
-import service.DiscountService;
-import service.InventoryService;
-import service.OrderService;
-import service.SuppliersService;
+import ServiceLayer.DiscountService;
+import ServiceLayer.InventoryService;
+import ServiceLayer.OrderService;
+import ServiceLayer.SuppliersService;
+
+import support.DatabaseExtension;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -26,6 +29,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(DatabaseExtension.class)
 @SpringBootTest
 @ContextConfiguration(classes = DatabaseConfig.class)
 
@@ -178,7 +182,7 @@ public class InventoryTests {
 
         // יצירת ספק
         Set<DayOfWeek> deliveryDays = new HashSet<>(Arrays.asList(DayOfWeek.MONDAY, DayOfWeek.THURSDAY));
-        int supplierId = suppliersService.createSupplier("BestSupplier", true, deliveryDays);
+        int supplierId = suppliersService.createSupplier("BestSupplier", true, deliveryDays, 1);
 
         Supplier supplier = supplierManager.getSupplierByID(supplierId);
         assertNotNull(supplier);
@@ -306,7 +310,7 @@ public class InventoryTests {
         int productId = inventoryManager.creatAndAddNewProduct("Pasta", "Osem", "Snacks", 10, 4.5, "Grain", "500g",0.5);
 
         // יצירת ספק
-        int supId = supplierManager.createSupplier("Osem Supplier", true, Set.of(DayOfWeek.SUNDAY));
+        int supId = supplierManager.createSupplier("Osem Supplier", true, Set.of(DayOfWeek.SUNDAY), 1);
         boolean added = supplierManager.addProductToSupplier(supId, productId, 4.0);
         assertTrue(added);
 
@@ -316,11 +320,11 @@ public class InventoryTests {
 
 
         // הוספת מוצר להזמנה
-        boolean lineAdded = orderService.addPeriodicOrderLine(perOrderId, productId, 20);
+        boolean lineAdded = orderService.addPeriodicOrderLine(perOrderId, productId, 20, 0);
         assertTrue(lineAdded);
 
         // עדכון כמות המוצר
-        boolean updated = orderService.updateQntProdPeriodic(perOrderId, productId, 50);
+        boolean updated = orderService.updateQntProdPeriodic(perOrderId, productId, 50, 0);
         assertTrue(updated);
 
         // בדיקה שהכמות עודכנה באמת
@@ -354,12 +358,12 @@ public class InventoryTests {
         assertNotNull(product);
 
         // ספק ראשון – מחיר בסיס גבוה, אבל הנחה גדולה
-        int sup1 = supplierManager.createSupplier("ExpensiveWithDiscount", true, Set.of(DayOfWeek.SUNDAY));
+        int sup1 = supplierManager.createSupplier("ExpensiveWithDiscount", true, Set.of(DayOfWeek.SUNDAY), 1);
         supplierManager.addProductToSupplier(sup1, productId, 10.0);
         supplierManager.addSupplierDiscount(sup1, productId, 20, 50);
 
         // ספק שני – מחיר בסיס נמוך, ללא הנחות
-        int sup2 = supplierManager.createSupplier("CheapNoDiscount", true, Set.of(DayOfWeek.SUNDAY));
+        int sup2 = supplierManager.createSupplier("CheapNoDiscount", true, Set.of(DayOfWeek.SUNDAY), 1);
         supplierManager.addProductToSupplier(sup2, productId, 8.0);
         // ללא הנחות
 
