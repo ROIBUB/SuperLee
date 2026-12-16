@@ -63,6 +63,7 @@ public class InventoryMain {
             SaleService saleSvc = context.getBean(SaleService.class);
 
             InventoryMainMenu.run(user_name, role, branchID, invSvc, discSvc, orderSvc, reportSvc, suppSvc, saleSvc);
+            orderSvc.shutdownScheduler();
             context.close();
 
         }

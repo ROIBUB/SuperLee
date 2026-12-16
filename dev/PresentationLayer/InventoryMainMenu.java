@@ -379,7 +379,6 @@ public class InventoryMainMenu {
                     break;
                 case "0":
                     System.out.println("Goodbye!");
-                    in.close();
                     System.clearProperty("app.schema");
                     System.clearProperty("app.profile");
                     return;
