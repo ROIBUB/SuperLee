@@ -224,6 +224,6 @@ END $$;
 
 INSERT INTO operations.activity_log (occurred_at, username, branch_id, module, entity_id, summary) VALUES
     (now() - interval '20 hours', 'maya.cohen', 0, 'INVENTORY', '4', 'Added a discount of 20% for Family Shampoo'),
-    (now() - interval '26 hours', 'noa.levi', NULL, 'SHIFTS', '0', 'Published the schedule of branch 0 for this week'),
+    (now() - interval '26 hours', 'noa.levi', NULL, 'SHIFTS', '0', 'Published the schedule of Be''er Sheva for this week'),
     (now() - interval '2 days', 'daniel.katz', 0, 'SUPPLIERS', '4', 'Agreed on a discount with Galilee Distribution for Sparkling Cola 1L'),
     (now() - interval '3 days', 'noa.levi', NULL, 'EMPLOYEES', 'omer.shapiro', 'Extended the contract of Omer Shapiro');

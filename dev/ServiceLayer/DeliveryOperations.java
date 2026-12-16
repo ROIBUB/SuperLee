@@ -69,7 +69,7 @@ public class DeliveryOperations {
         requireOnTheWay(id);
         DeliveryManager.require(deliveries.canReportArrival(id, branchId));
         deliveries.reportArrival(id, branchId);
-        activity.log(Module.DELIVERIES, id, "Delivery " + id + " arrived at branch " + branchId);
+        activity.log(Module.DELIVERIES, id, "Delivery " + id + " arrived in " + activity.city(branchId));
     }
 
     public void complete(int id) throws Exception {

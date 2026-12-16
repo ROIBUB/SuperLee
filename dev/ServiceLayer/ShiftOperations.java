@@ -63,17 +63,17 @@ public class ShiftOperations {
 
     public Week publish(int branchId, LocalDate weekStart) {
         planner.publish(branchId, weekStart);
-        activity.log(Module.SHIFTS, branchId, "Published the schedule of branch " + branchId + " for the week of " + weekStart);
+        activity.log(Module.SHIFTS, branchId, "Published the schedule of " + activity.city(branchId) + " for the week of " + weekStart);
         return queries.findWeek(branchId, weekStart);
     }
 
     public void setAvailabilityOpen(int branchId, boolean open) {
         shifts.setAvailabilityOpen(branchId, open);
-        activity.log(Module.SHIFTS, branchId, (open ? "Opened" : "Closed") + " the availability form of branch " + branchId);
+        activity.log(Module.SHIFTS, branchId, (open ? "Opened" : "Closed") + " the availability form of " + activity.city(branchId));
     }
 
     private Week changed(ShiftKey shift, String summary) {
-        activity.log(Module.SHIFTS, shift.branchId(), summary + " (branch " + shift.branchId() + ")");
+        activity.log(Module.SHIFTS, shift.branchId(), summary + " (" + activity.city(shift.branchId()) + ")");
         return queries.findWeek(shift.branchId(), shift.weekStart());
     }
 }

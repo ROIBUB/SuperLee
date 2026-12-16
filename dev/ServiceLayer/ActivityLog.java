@@ -31,6 +31,11 @@ public class ActivityLog {
                         entityId == null ? null : entityId.toString(), summary).update();
     }
 
+    /** The city of a branch, so that the texts of the log do not show branch numbers. */
+    public String city(int branchId) {
+        return jdbc.sql("SELECT city FROM employees.branches WHERE branch_id = ?").params(branchId).query(String.class).optional().orElse("branch " + branchId);
+    }
+
     private static String name(Authentication user) {
         return user.getPrincipal() instanceof ServiceLayer.account.Account account ? account.username() : user.getName();
     }
