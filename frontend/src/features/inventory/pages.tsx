@@ -5,7 +5,8 @@ import { useAuth } from '@/auth/context';
 import { Badge, ErrorState, PageHeader, StatusBadge } from '@/components/ui/basics';
 import { ConfirmButton } from '@/components/ui/dialog';
 import { FormButton } from '@/components/ui/form';
-import { DataTable } from '@/components/ui/table';
+import { DatePicker } from '@/components/ui/date-picker';
+import { ClearFilters, DataTable, LocalTable } from '@/components/ui/table';
 import { api, query } from '@/lib/api';
 import { useAction, useApi } from '@/lib/query';
 import type { Category, Defect, Discount, Page, Product, Shortage } from '@/lib/types';
@@ -19,7 +20,9 @@ export function CategoriesPage() {
   return (
     <>
       <PageHeader title="Categories" description="Categories are created together with their first product." />
-      <DataTable rows={rows} loading={categories.isLoading} error={categories.error} retry={categories.refetch} empty="No categories"
+      <LocalTable rows={rows} loading={categories.isLoading} error={categories.error} retry={categories.refetch} empty="No categories"
+        search={(c) => categoryPath(categories.data!, c)} searchLabel="Search categories" pageSize={50}
+        filters={[{ label: 'Level', options: [...new Set(rows?.map((c) => c.type))].map((t) => ({ value: t, label: humanize(t) })), match: (c, v) => c.type === v }]}
         columns={[
           { header: 'Category', cell: ({ row }) => <Link className="font-semibold hover:text-brand" to={`/inventory/products?category=${row.original.id}`}>{categoryPath(categories.data!, row.original)}</Link> },
           { header: 'Level', cell: ({ row }) => humanize(row.original.type) },
@@ -49,13 +52,19 @@ export function ShortagesPage() {
             }} />
         )}
       />
-      <DataTable rows={shortages.data} loading={shortages.isLoading} error={shortages.error} retry={shortages.refetch} empty="All products are above their minimum"
+      <LocalTable rows={shortages.data} loading={shortages.isLoading} error={shortages.error} retry={shortages.refetch} empty="All products are above their minimum"
+        search={(s) => `${s.name} ${s.manufacturer}`} searchLabel="Search products"
+        filters={[{
+          label: 'Order',
+          options: [{ value: 'ordered', label: 'Ordered' }, { value: 'open', label: 'Not ordered' }, { value: 'none', label: 'No supplier' }],
+          match: (s, v) => v === (s.pendingOrderId ? 'ordered' : s.hasSupplier ? 'open' : 'none'),
+        }]}
         columns={[
-          { header: 'Product', cell: ({ row }) => <Link className="font-semibold hover:text-brand" to={`/inventory/products/${row.original.id}`}>{row.original.name}</Link> },
-          { header: 'Manufacturer', accessorKey: 'manufacturer' },
-          { header: 'In stock', meta: { align: 'right' }, cell: ({ row }) => row.original.total },
+          { header: 'Product', meta: { sort: 'name', value: (s: Shortage) => s.name }, cell: ({ row }) => <Link className="font-semibold hover:text-brand" to={`/inventory/products/${row.original.id}`}>{row.original.name}</Link> },
+          { header: 'Manufacturer', accessorKey: 'manufacturer', meta: { sort: 'manufacturer', value: (s: Shortage) => s.manufacturer } },
+          { header: 'In stock', meta: { align: 'right', sort: 'total', value: (s: Shortage) => s.total }, cell: ({ row }) => row.original.total },
           { header: 'Minimum', meta: { align: 'right' }, cell: ({ row }) => row.original.minQuantity },
-          { header: 'Missing', meta: { align: 'right' }, cell: ({ row }) => row.original.missing },
+          { header: 'Missing', meta: { align: 'right', sort: 'missing', value: (s: Shortage) => s.missing }, cell: ({ row }) => row.original.missing },
           {
             header: 'Order',
             cell: ({ row }) => row.original.pendingOrderId
@@ -76,9 +85,10 @@ export function DefectsPage() {
       <div className="mb-3 flex flex-wrap gap-3">
         {(['from', 'to'] as const).map((key) => (
           <label key={key} className="text-sm font-semibold">{humanize(key)}
-            <input type="date" value={list.get(key)} onChange={(e) => list.set(key, e.target.value)} className="ml-2 h-10 rounded-lg border border-line bg-surface px-3 font-normal" />
+            <DatePicker aria-label={humanize(key)} value={list.get(key)} onChange={(v) => list.set(key, v)} className="ml-2 w-44 font-normal" />
           </label>
         ))}
+        <ClearFilters active={list.filtered} onClick={list.clear} />
       </div>
       <DataTable rows={defects.data?.items} loading={defects.isLoading} error={defects.error} retry={defects.refetch} empty="No defective items"
         page={defects.data} onPage={(v) => list.set('page', String(v))}
@@ -126,13 +136,18 @@ export function DiscountsPage() {
         )}
       />
       {discounts.error ? <ErrorState error={discounts.error} retry={discounts.refetch} /> : (
-        <DataTable rows={discounts.data} loading={discounts.isLoading} empty="No discounts"
+        <LocalTable rows={discounts.data} loading={discounts.isLoading} empty="No discounts"
+          search={(d) => d.targetName} searchLabel="Search discounts"
+          filters={[
+            { label: 'Status', options: [...new Set(discounts.data?.map((d) => d.status))].map((s) => ({ value: s, label: humanize(s) })), match: (d, v) => d.status === v },
+            { label: 'Kind', options: [{ value: 'PRODUCT', label: 'Product' }, { value: 'CATEGORY', label: 'Category' }], match: (d, v) => d.targetType === v },
+          ]}
           columns={[
-            { header: 'On', cell: ({ row }) => <span className="font-semibold">{row.original.targetName}</span> },
+            { header: 'On', meta: { sort: 'target', value: (d: Discount) => d.targetName }, cell: ({ row }) => <span className="font-semibold">{row.original.targetName}</span> },
             { header: 'Kind', cell: ({ row }) => humanize(row.original.targetType) },
-            { header: 'Percent', meta: { align: 'right' }, cell: ({ row }) => `${row.original.percent}%` },
-            { header: 'From', cell: ({ row }) => formatDate(row.original.startDate) },
-            { header: 'Until', cell: ({ row }) => formatDate(row.original.endDate) },
+            { header: 'Percent', meta: { align: 'right', sort: 'percent', value: (d: Discount) => d.percent }, cell: ({ row }) => `${row.original.percent}%` },
+            { header: 'From', meta: { sort: 'from', value: (d: Discount) => d.startDate }, cell: ({ row }) => formatDate(row.original.startDate) },
+            { header: 'Until', meta: { sort: 'until', value: (d: Discount) => d.endDate }, cell: ({ row }) => formatDate(row.original.endDate) },
             { header: 'Status', cell: ({ row }) => <StatusBadge status={row.original.status} /> },
           ]} />
       )}

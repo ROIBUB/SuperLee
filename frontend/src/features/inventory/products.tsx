@@ -1,5 +1,5 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { Plus } from 'lucide-react';
+import { Boxes, PackageX, Plus, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 import { useAuth } from '@/auth/context';
@@ -7,12 +7,13 @@ import { BackLink } from '@/components/BackLink';
 import { Badge, Card, CardTitle, ErrorState, Facts, PageHeader, Select, Skeleton, StatusBadge } from '@/components/ui/basics';
 import { ConfirmButton } from '@/components/ui/dialog';
 import { FormButton } from '@/components/ui/form';
-import { DataTable, SearchInput, Toolbar } from '@/components/ui/table';
+import { StatCard } from '@/components/ui/stat';
+import { ClearFilters, DataTable, ResultCount, SearchInput, Toolbar } from '@/components/ui/table';
 import { api, query } from '@/lib/api';
 import { useAction, useApi } from '@/lib/query';
 import type { Category, Page, Product, ProductDetails } from '@/lib/types';
 import { useListState } from '@/lib/useListState';
-import { formatDate, formatMoney, humanize } from '@/lib/utils';
+import { cn, formatDate, formatMoney, humanize } from '@/lib/utils';
 
 const text = z.string().trim().min(1, 'Required').max(50);
 const quantity = z.coerce.number<string>().int('Whole numbers only').min(1, 'At least 1').max(10000);
@@ -23,6 +24,35 @@ const price = z.coerce.number<string>().min(0.01, 'More than zero').max(100000);
 export function categoryPath(categories: Category[], category: Category): string {
   const parent = categories.find((c) => c.id === category.parentId);
   return parent ? `${categoryPath(categories, parent)} / ${category.name}` : category.name;
+}
+
+/** How full the stock is compared to the minimum. The mark in the middle of the bar is the minimum. */
+export function StockLevel({ total, minimum, status }: { total: number; minimum: number; status: string }) {
+  const share = minimum > 0 ? Math.min(1, total / (minimum * 2)) : total > 0 ? 1 : 0;
+  return (
+    <span className="inline-flex flex-col items-end gap-1">
+      <span className={cn('tabular-nums', status !== 'OK' && 'font-bold', status === 'LOW' && 'text-warn', status === 'OUT_OF_STOCK' && 'text-danger')}>
+        {total} / {minimum}
+      </span>
+      <span aria-hidden className="relative block h-1.5 w-20 overflow-hidden rounded-full bg-surface-2">
+        <span className={cn('block h-full rounded-full', status === 'OK' ? 'bg-ok' : status === 'LOW' ? 'bg-warn' : 'bg-danger')} style={{ width: `${share * 100}%` }} />
+        <span className="absolute inset-y-0 left-1/2 w-px bg-ink/60" />
+      </span>
+    </span>
+  );
+}
+
+function StockSummary({ status, onStatus }: { status: string; onStatus: (status: string) => void }) {
+  const all = useApi<Page<Product>>('/products?size=1');
+  const low = useApi<Page<Product>>('/products?size=1&status=LOW');
+  const out = useApi<Page<Product>>('/products?size=1&status=OUT_OF_STOCK');
+  return (
+    <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <StatCard label="Total products" value={all.data?.total ?? '…'} icon={Boxes} onClick={() => onStatus('')} active={status === ''} />
+      <StatCard label="Low stock" value={low.data?.total ?? '…'} icon={TriangleAlert} tone="warn" onClick={() => onStatus('LOW')} active={status === 'LOW'} />
+      <StatCard label="Out of stock" value={out.data?.total ?? '…'} icon={PackageX} tone="danger" onClick={() => onStatus('OUT_OF_STOCK')} active={status === 'OUT_OF_STOCK'} />
+    </div>
+  );
 }
 
 export function ProductsPage() {
@@ -48,7 +78,7 @@ export function ProductsPage() {
     { header: 'Price', meta: { sort: 'currentPrice', align: 'right' }, cell: ({ row }) => formatMoney(row.original.currentPrice) },
     { header: 'Store', meta: { sort: 'inStore', align: 'right' }, cell: ({ row }) => row.original.inStore },
     { header: 'Warehouse', meta: { sort: 'inWarehouse', align: 'right' }, cell: ({ row }) => row.original.inWarehouse },
-    { header: 'Total / min', meta: { sort: 'total', align: 'right' }, cell: ({ row }) => `${row.original.total} / ${row.original.minQuantity}` },
+    { header: 'Total / min', meta: { sort: 'total', align: 'right' }, cell: ({ row }) => <StockLevel total={row.original.total} minimum={row.original.minQuantity} status={row.original.status} /> },
     { header: 'Status', meta: { sort: 'status' }, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
   ];
 
@@ -71,6 +101,7 @@ export function ProductsPage() {
             onSubmit={(v) => create.mutateAsync(v)} />
         )}
       />
+      <StockSummary status={list.get('status')} onStatus={(v) => list.set('status', v)} />
       <Toolbar>
         <SearchInput label="Search products" value={list.get('search')} onChange={(v) => list.set('search', v)} />
         <Select aria-label="Category" value={list.get('category')} onChange={(e) => list.set('category', e.target.value)}>
@@ -84,6 +115,8 @@ export function ProductsPage() {
           <option value="OUT_OF_STOCK">Out of stock</option>
           <option value="BELOW_MINIMUM">Below minimum</option>
         </Select>
+        <ClearFilters active={list.filtered} onClick={list.clear} />
+        <ResultCount total={products.data?.total} />
       </Toolbar>
       <DataTable columns={columns} rows={products.data?.items} loading={products.isLoading} error={products.error} retry={products.refetch}
         empty="No products match these filters" sort={list.sort} onSort={(v) => list.set('sort', v)} page={products.data}

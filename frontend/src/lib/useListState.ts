@@ -18,6 +18,9 @@ export function useListState(defaultSort: string) {
   return {
     get,
     set,
+    /** Removes every filter, the page and the sort. */
+    clear: () => setParams({}, { replace: true }),
+    filtered: [...params.keys()].some((key) => key !== 'page' && key !== 'sort'),
     page: Number(params.get('page') ?? 0),
     sort: params.get('sort') ?? defaultSort,
   };

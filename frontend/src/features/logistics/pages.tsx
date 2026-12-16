@@ -2,12 +2,14 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
+import { useUser } from '@/auth/context';
 import { BackLink } from '@/components/BackLink';
 import { Badge, Card, CardTitle, EmptyState, ErrorState, Facts, PageHeader, Select, Skeleton, StatusBadge } from '@/components/ui/basics';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { ConfirmButton, Dialog } from '@/components/ui/dialog';
 import { FormButton } from '@/components/ui/form';
-import { DataTable, SearchInput, Toolbar } from '@/components/ui/table';
+import { DatePicker } from '@/components/ui/date-picker';
+import { ClearFilters, DataTable, LocalTable, ResultCount, SearchInput, Toolbar } from '@/components/ui/table';
 import { api, query } from '@/lib/api';
 import { useAction, useApi } from '@/lib/query';
 import type { Delivery, DeliveryDetails, Driver, DriverOption, Page, Truck, TruckOption, WaitingOrder } from '@/lib/types';
@@ -36,9 +38,11 @@ export function DeliveriesPage() {
         </Select>
         {(['from', 'to'] as const).map((key) => (
           <label key={key} className="text-sm font-semibold">{humanize(key)}
-            <input type="date" value={list.get(key)} onChange={(e) => list.set(key, e.target.value)} className="ml-2 h-10 rounded-lg border border-line bg-surface px-3 font-normal" />
+            <DatePicker aria-label={humanize(key)} value={list.get(key)} onChange={(v) => list.set(key, v)} className="ml-2 w-44 font-normal" />
           </label>
         ))}
+        <ClearFilters active={list.filtered} onClick={list.clear} />
+        <ResultCount total={deliveries.data?.total} />
       </Toolbar>
       <DataTable rows={deliveries.data?.items} loading={deliveries.isLoading} error={deliveries.error} retry={deliveries.refetch} empty="No deliveries match these filters"
         sort={list.sort} onSort={(v) => list.set('sort', v)} page={deliveries.data} onPage={(v) => list.set('page', String(v))}
@@ -58,6 +62,7 @@ export function DeliveriesPage() {
 
 export function DeliveryPage() {
   const { id } = useParams();
+  const user = useUser();
   const path = `/deliveries/${id}`;
   const { data, error, refetch } = useApi<DeliveryDetails>(path);
   const [adding, setAdding] = useState(false);
@@ -125,7 +130,9 @@ export function DeliveryPage() {
         <CardTitle action={open && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}><Plus /> Add order</Button>}>Orders</CardTitle>
         <Table head={['Order', 'Branch', 'Supplier', 'Weight', 'Status', '']} empty="No orders"
           rows={data.orders.map((o) => [
-            <Link key="o" className="font-semibold hover:text-brand" to={`/orders/${o.orderId}`}>#{o.orderId}</Link>,
+            o.branchId === user.branchId
+              ? <Link key="o" className="font-semibold text-brand underline" to={`/orders/${o.orderId}`}>#{o.orderId}</Link>
+              : <span key="o" className="font-semibold">#{o.orderId}</span>,
             o.branchCity, o.supplierName, formatKg(o.weight), <StatusBadge key="s" status={o.status} />,
             open && data.orders.length > 1 && (
               <ConfirmButton key="r" label="Remove" size="sm" variant="ghost" title={`Remove order #${o.orderId}?`} description="It waits for a new delivery."
@@ -220,13 +227,18 @@ export function TrucksPage() {
             onSubmit={(v) => add.mutateAsync(v)} />
         }
       />
-      <DataTable rows={trucks.data} loading={trucks.isLoading} error={trucks.error} retry={trucks.refetch} empty="No trucks"
+      <LocalTable rows={trucks.data} loading={trucks.isLoading} error={trucks.error} retry={trucks.refetch} empty="No trucks"
+        search={(t) => `${t.licensePlate} ${t.model}`} searchLabel="Search plate or model"
+        filters={[
+          { label: 'Licence', options: [...new Set(trucks.data?.map((t) => t.requiredLicense))].sort().map((l) => ({ value: l, label: l })), match: (t, v) => t.requiredLicense === v },
+          { label: 'Use', options: [{ value: 'busy', label: 'Has open deliveries' }, { value: 'free', label: 'No open delivery' }], match: (t, v) => (v === 'busy') === t.openDeliveries > 0 },
+        ]}
         columns={[
-          { header: 'Plate', cell: ({ row }) => <span className="font-semibold">{row.original.licensePlate}</span> },
-          { header: 'Model', accessorKey: 'model' },
+          { header: 'Plate', meta: { sort: 'plate', value: (t: Truck) => t.licensePlate }, cell: ({ row }) => <span className="font-semibold">{row.original.licensePlate}</span> },
+          { header: 'Model', accessorKey: 'model', meta: { sort: 'model', value: (t: Truck) => t.model } },
           { header: 'Licence', accessorKey: 'requiredLicense' },
-          { header: 'Load capacity', meta: { align: 'right' }, cell: ({ row }) => formatKg(row.original.capacity) },
-          { header: 'Open deliveries', meta: { align: 'right' }, cell: ({ row }) => row.original.openDeliveries },
+          { header: 'Load capacity', meta: { align: 'right', sort: 'capacity', value: (t: Truck) => t.capacity }, cell: ({ row }) => formatKg(row.original.capacity) },
+          { header: 'Open deliveries', meta: { align: 'right', sort: 'open', value: (t: Truck) => t.openDeliveries }, cell: ({ row }) => row.original.openDeliveries },
           { header: 'Next', cell: ({ row }) => formatDate(row.original.nextDelivery) },
           {
             id: 'actions', header: '',
@@ -246,13 +258,18 @@ export function DriversPage() {
   return (
     <>
       <PageHeader title="Drivers" actions={<Button loading={request.isPending} onClick={() => request.mutate()}>Request drivers for next week</Button>} />
-      <DataTable rows={drivers.data} loading={drivers.isLoading} error={drivers.error} retry={drivers.refetch} empty="No drivers"
+      <LocalTable rows={drivers.data} loading={drivers.isLoading} error={drivers.error} retry={drivers.refetch} empty="No drivers"
+        search={(d) => d.fullName} searchLabel="Search drivers"
+        filters={[
+          { label: 'Branch', options: [...new Set(drivers.data?.map((d) => d.branchCity))].sort().map((c) => ({ value: c, label: c })), match: (d, v) => d.branchCity === v },
+          { label: 'Licence', options: ['A', 'B', 'C', 'C1', 'D'].map((l) => ({ value: l, label: l })), match: (d, v) => !!d.licenses?.split(',').includes(v) },
+        ]}
         columns={[
-          { header: 'Driver', cell: ({ row }) => <span className="font-semibold">{row.original.fullName}</span> },
-          { header: 'Branch', accessorKey: 'branchCity' },
+          { header: 'Driver', meta: { sort: 'name', value: (d: Driver) => d.fullName }, cell: ({ row }) => <span className="font-semibold">{row.original.fullName}</span> },
+          { header: 'Branch', accessorKey: 'branchCity', meta: { sort: 'branch', value: (d: Driver) => d.branchCity } },
           { header: 'Licences', cell: ({ row }) => row.original.licenses ?? '—' },
           { header: 'Shifts this week', meta: { align: 'right' }, cell: ({ row }) => row.original.shiftsThisWeek },
-          { header: 'Next week', meta: { align: 'right' }, cell: ({ row }) => row.original.shiftsNextWeek },
+          { header: 'Next week', meta: { align: 'right', sort: 'next', value: (d: Driver) => d.shiftsNextWeek }, cell: ({ row }) => row.original.shiftsNextWeek },
           { header: 'Open deliveries', meta: { align: 'right' }, cell: ({ row }) => row.original.openDeliveries },
         ]} />
     </>

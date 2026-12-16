@@ -7,7 +7,8 @@ import { LinesEditor, type LineValue } from '@/components/LinesEditor';
 import { Card, CardTitle, ErrorState, Facts, PageHeader, Select, Skeleton, StatusBadge } from '@/components/ui/basics';
 import { Button } from '@/components/ui/button';
 import { ConfirmButton, Dialog } from '@/components/ui/dialog';
-import { DataTable, SearchInput, Toolbar } from '@/components/ui/table';
+import { DatePicker } from '@/components/ui/date-picker';
+import { ClearFilters, DataTable, LocalTable, ResultCount, SearchInput, Toolbar } from '@/components/ui/table';
 import { api, query } from '@/lib/api';
 import { useAction, useApi } from '@/lib/query';
 import type { OrderDetails, Order, Page, PeriodicDetails, PeriodicOrder, Supplier, SupplierDetails } from '@/lib/types';
@@ -64,6 +65,8 @@ export function OrdersPage() {
           <option value="">All stages</option>
           {STAGES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
         </Select>
+        <ClearFilters active={list.filtered} onClick={list.clear} />
+        <ResultCount total={orders.data?.total} />
       </Toolbar>
       <DataTable rows={orders.data?.items} loading={orders.isLoading} error={orders.error} retry={orders.refetch} empty="No orders match these filters"
         sort={list.sort} onSort={(v) => list.set('sort', v)} page={orders.data} onPage={(v) => list.set('page', String(v))}
@@ -133,8 +136,8 @@ function Receipt({ details }: { details: OrderDetails }) {
       <p className="mb-3 text-sm text-muted">Enter the expiry date of every product. The units are added to the warehouse.</p>
       <Table head={['Product', 'Units', 'Expiry date']} empty="No lines"
         rows={details.lines.map((l) => [l.productName, l.quantity, (
-          <input key="d" type="date" min={today()} aria-label={`Expiry date of ${l.productName}`} value={dates[l.productId] ?? ''}
-            onChange={(e) => setDates({ ...dates, [l.productId]: e.target.value })} className="h-9 rounded-lg border border-line bg-surface px-2" />
+          <DatePicker key="d" min={today()} aria-label={`Expiry date of ${l.productName}`} value={dates[l.productId] ?? ''}
+            onChange={(v) => setDates((current) => ({ ...current, [l.productId]: v }))} className="w-44" />
         )])} />
       <Button className="mt-3" disabled={!complete} loading={receive.isPending} onClick={() => receive.mutate()}>Confirm receipt</Button>
     </Card>
@@ -163,14 +166,15 @@ export function PeriodicOrdersPage() {
         }
       />
       {generated !== undefined && <p role="status" className="mb-3 rounded-lg bg-info-bg px-3 py-2 text-sm text-info">{generated === 0 ? 'No periodic order was due.' : `${generated} orders created.`}</p>}
-      <DataTable rows={orders.data} loading={orders.isLoading} error={orders.error} retry={orders.refetch} empty="No periodic orders" onRowClick={(o) => setShown(o.id)}
+      <LocalTable rows={orders.data} loading={orders.isLoading} error={orders.error} retry={orders.refetch} empty="No periodic orders" onRowClick={(o) => setShown(o.id)}
+        search={(o) => `${o.supplierName} ${o.id}`} searchLabel="Search by supplier or number"
         columns={[
           { header: 'Order', cell: ({ row }) => <button type="button" className="font-semibold hover:text-brand">#{row.original.id}</button> },
-          { header: 'Supplier', accessorKey: 'supplierName' },
+          { header: 'Supplier', accessorKey: 'supplierName', meta: { sort: 'supplier', value: (o: PeriodicOrder) => o.supplierName } },
           { header: 'Days', cell: ({ row }) => days(row.original.supplyDays) },
           { header: 'Last ordered', cell: ({ row }) => formatDate(row.original.lastOrdered) },
           { header: 'Units', meta: { align: 'right' }, cell: ({ row }) => row.original.units },
-          { header: 'Total', meta: { align: 'right' }, cell: ({ row }) => formatMoney(row.original.totalPrice) },
+          { header: 'Total', meta: { align: 'right', sort: 'total', value: (o: PeriodicOrder) => o.totalPrice }, cell: ({ row }) => formatMoney(row.original.totalPrice) },
         ]} />
       <Dialog title="New periodic order" open={creating} onOpenChange={setCreating} drawer>
         {creating && (

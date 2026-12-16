@@ -1,17 +1,20 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowLeft, UserPlus } from 'lucide-react';
+import { ArrowLeft, CalendarClock, MapPin, UserPlus, Users } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 import { useUser } from '@/auth/context';
+import { Avatar, RoleBadge } from '@/components/ui/avatar';
 import { Badge, Card, CardTitle, ErrorState, Facts, PageHeader, Select, Skeleton, StatusBadge } from '@/components/ui/basics';
 import { ConfirmButton } from '@/components/ui/dialog';
 import { FormButton } from '@/components/ui/form';
-import { DataTable, SearchInput, Toolbar } from '@/components/ui/table';
+import { StatCard } from '@/components/ui/stat';
+import { ClearFilters, DataTable, LocalTable, SearchInput, Toolbar } from '@/components/ui/table';
 import { api, query } from '@/lib/api';
 import { useAction, useApi } from '@/lib/query';
 import type { Branch, Employee, Page, RoleRow } from '@/lib/types';
 import { useListState } from '@/lib/useListState';
-import { formatDate, formatMoney, roleName } from '@/lib/utils';
+import { addDays, formatDate, formatMoney, roleName, today } from '@/lib/utils';
 
 const LICENSES = ['A', 'B', 'C', 'C1', 'D'].map((value) => ({ value, label: value }));
 const salary = z.coerce.number<string>().int('Whole shekels only').min(34, 'The minimum wage is 34').max(1000);
@@ -19,13 +22,56 @@ const licenses = z.preprocess((value) => (Array.isArray(value) ? value : []), z.
 
 const Roles = ({ roles }: { roles: string | null }) => (
   <span className="flex flex-wrap gap-1">
-    {roles?.split(',').map((role) => <Badge key={role}>{roleName(role)}</Badge>)}
+    {roles?.split(',').map((role) => <RoleBadge key={role} role={role} />)}
   </span>
 );
+
+const THRESHOLD_KEY = 'superlee-contract-days';
+const daysUntil = (iso: string) => Math.round((Date.parse(iso) - Date.parse(today())) / 86_400_000);
+const endsWithin = (employee: Employee, days: number) => employee.status === 'ACTIVE' && employee.endContract <= addDays(today(), days);
+
+/** Active employees, their spread over the branches and the contracts that end soon. */
+function Summary({ branches, days, onDays }: { branches: Branch[] | undefined; days: number; onDays: (days: number) => void }) {
+  const active = useApi<Page<Employee>>('/employees?status=ACTIVE&sort=endContract&size=200');
+  const ending = active.data?.items.filter((e) => endsWithin(e, days));
+  return (
+    <div className="mb-4 grid gap-3 lg:grid-cols-3">
+      <StatCard label="Active employees" value={active.data?.total ?? '…'} icon={Users} to="/employees?status=ACTIVE" />
+      <Card className="flex items-start justify-between gap-3 !p-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-muted">Active per branch</p>
+          <ul className="mt-1 space-y-0.5 text-sm">
+            {branches?.map((b) => (
+              <li key={b.id} className="flex justify-between gap-3"><span className="truncate">{b.city}</span><strong className="tabular-nums">{b.employees}</strong></li>
+            ))}
+          </ul>
+        </div>
+        <span className="flex size-11 items-center justify-center rounded-lg bg-info-bg text-info"><MapPin className="size-6" aria-hidden /></span>
+      </Card>
+      <Card className="flex items-start justify-between gap-3 !p-4">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">Contracts ending soon</p>
+          <p className="mt-1 font-display text-3xl font-semibold">{ending?.length ?? '…'}</p>
+          <label className="text-xs text-muted">within{' '}
+            <select aria-label="Contract warning period" className="rounded border border-line bg-surface px-1 py-0.5" value={days} onChange={(e) => onDays(Number(e.target.value))}>
+              {[30, 60, 90, 180, 365].map((d) => <option key={d} value={d}>{d} days</option>)}
+            </select>
+          </label>
+        </div>
+        <span className="flex size-11 items-center justify-center rounded-lg bg-warn-bg text-warn"><CalendarClock className="size-6" aria-hidden /></span>
+      </Card>
+    </div>
+  );
+}
 
 export function EmployeesPage() {
   const list = useListState('fullName');
   const navigate = useNavigate();
+  const [threshold, setThreshold] = useState(() => Number(localStorage.getItem(THRESHOLD_KEY)) || 90);
+  const changeThreshold = (days: number) => {
+    localStorage.setItem(THRESHOLD_KEY, String(days));
+    setThreshold(days);
+  };
   const roles = useApi<RoleRow[]>('/employees/roles');
   const branches = useApi<Branch[]>('/employees/branches');
   const employees = useApi<Page<Employee>>(
@@ -37,15 +83,23 @@ export function EmployeesPage() {
     {
       header: 'Name', meta: { sort: 'fullName' },
       cell: ({ row }) => (
-        <Link to={`/employees/${row.original.username}`} className="font-semibold hover:text-brand">
-          {row.original.fullName}
-          <span className="block text-xs font-normal text-muted">{row.original.username}</span>
+        <Link to={`/employees/${row.original.username}`} className="flex items-center gap-2.5 font-semibold hover:text-brand">
+          <Avatar name={row.original.fullName} />
+          <span>
+            {row.original.fullName}
+            <span className="block text-xs font-normal text-muted">{row.original.username}</span>
+          </span>
         </Link>
       ),
     },
     { header: 'Roles', cell: ({ row }) => <Roles roles={row.original.roles} /> },
     { header: 'Branch', meta: { sort: 'branchCity' }, cell: ({ row }) => row.original.branchCity },
-    { header: 'Contract until', meta: { sort: 'endContract' }, cell: ({ row }) => formatDate(row.original.endContract) },
+    { header: 'Contract until', meta: { sort: 'endContract' }, cell: ({ row }) => (
+      <span className="whitespace-nowrap">
+        {formatDate(row.original.endContract)}
+        {endsWithin(row.original, threshold) && <Badge tone="warn" className="ml-2">{daysUntil(row.original.endContract) < 0 ? 'Ended' : `${daysUntil(row.original.endContract)} days`}</Badge>}
+      </span>
+    ) },
     { header: 'Status', meta: { sort: 'status' }, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
   ];
 
@@ -80,6 +134,7 @@ export function EmployeesPage() {
           />
         }
       />
+      <Summary branches={branches.data} days={threshold} onDays={changeThreshold} />
       <Toolbar>
         <SearchInput label="Search by name" value={list.get('search')} onChange={(v) => list.set('search', v)} />
         <Select aria-label="Role" value={list.get('role')} onChange={(e) => list.set('role', e.target.value)}>
@@ -96,6 +151,7 @@ export function EmployeesPage() {
           <option value="CONTRACT_ENDED">Contract ended</option>
           <option value="DISMISSED">Dismissed</option>
         </Select>
+        <ClearFilters active={list.filtered} onClick={list.clear} />
       </Toolbar>
       <DataTable columns={columns} rows={employees.data?.items} loading={employees.isLoading} error={employees.error} retry={employees.refetch}
         empty="No employees match these filters" sort={list.sort} onSort={(v) => list.set('sort', v)} page={employees.data}
@@ -128,7 +184,11 @@ export function EmployeePage() {
   return (
     <>
       <Link to="/employees" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-brand"><ArrowLeft className="size-4" /> Employees</Link>
-      <PageHeader title={employee.fullName} description={<>{employee.username} · <StatusBadge status={employee.status} /></>}
+      <div className="mb-2 flex items-center gap-3">
+        <Avatar name={employee.fullName} className="size-14 text-base" />
+        <span className="flex flex-wrap gap-1">{owned.map((role) => <RoleBadge key={role} role={role} />)}</span>
+      </div>
+      <PageHeader title={employee.fullName} description={<>{employee.username} · <StatusBadge status={employee.status} />{employee.demo && ' · demo data'}</>}
         actions={active && employee.username !== me.username && (
           <ConfirmButton label="Dismiss" title={`Dismiss ${employee.fullName}?`} confirmLabel="Dismiss employee"
             description="The employee can no longer sign in and leaves the schedule of next week. This cannot be undone."
@@ -248,13 +308,14 @@ export function RolesPage() {
                 onSubmit={(v) => createBranch.mutateAsync(v)} />
             )}
           </div>
-          <DataTable
+          <LocalTable
             rows={branches.data} loading={branches.isLoading} error={branches.error} retry={branches.refetch}
+            search={(b) => `${b.city} ${b.contactName}`} searchLabel="Search branches"
             columns={[
-              { header: 'City', accessorKey: 'city' },
-              { header: 'Area', accessorKey: 'shippingArea' },
+              { header: 'City', accessorKey: 'city', meta: { sort: 'city', value: (b: Branch) => b.city } },
+              { header: 'Area', accessorKey: 'shippingArea', meta: { sort: 'area', value: (b: Branch) => b.shippingArea } },
               { header: 'Contact', cell: ({ row }) => `${row.original.contactName} · ${row.original.phone}` },
-              { header: 'Employees', accessorKey: 'employees', meta: { align: 'right' } },
+              { header: 'Employees', accessorKey: 'employees', meta: { align: 'right', sort: 'employees', value: (b: Branch) => b.employees } },
             ]}
           />
         </div>

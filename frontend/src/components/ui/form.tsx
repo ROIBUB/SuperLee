@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useState, type ReactNode } from 'react';
-import { useForm, type DefaultValues, type FieldValues, type Path, type Resolver } from 'react-hook-form';
+import { Controller, useForm, type DefaultValues, type FieldValues, type Path, type Resolver } from 'react-hook-form';
 import type { z } from 'zod';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { Input, Select } from './basics';
 import { Button } from './button';
+import { DatePicker } from './date-picker';
 import { Dialog } from './dialog';
 
 export interface Field<T> {
@@ -51,7 +52,7 @@ interface FormProps<T extends FieldValues> {
 /** A form that validates in the browser and shows the field errors of the server next to the fields. */
 export function Form<T extends FieldValues>({ schema, fields, defaultValues, submitLabel, onSubmit, onDone }: FormProps<T>) {
   const id = useId();
-  const { register, handleSubmit, setError, formState } = useForm<T>({
+  const { register, control, handleSubmit, setError, formState } = useForm<T>({
     resolver: zodResolver(schema) as unknown as Resolver<T>,
     defaultValues: defaultValues as DefaultValues<T>,
   });
@@ -83,7 +84,10 @@ export function Form<T extends FieldValues>({ schema, fields, defaultValues, sub
         }
         return (
           <FieldShell key={field.name} label={field.label} error={error} hint={field.hint} htmlFor={inputId} wide={field.wide}>
-            {field.type === 'select' ? (
+            {field.type === 'date' ? (
+              <Controller control={control} name={field.name}
+                render={({ field: input }) => <DatePicker {...common} value={(input.value as string) ?? ''} onChange={input.onChange} onBlur={input.onBlur} />} />
+            ) : field.type === 'select' ? (
               <Select {...common} {...register(field.name)}>
                 <option value="">Choose…</option>
                 {field.options?.map((option) => (

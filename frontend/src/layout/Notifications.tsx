@@ -30,7 +30,7 @@ export function Notifications() {
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} className="z-50 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface shadow-xl">
+        <Popover.Content align="end" sideOffset={8} className="pop z-50 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface shadow-xl">
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <h2 className="font-semibold">Notifications</h2>
             <Button variant="ghost" size="sm" disabled={!unread} loading={markAll.isPending} onClick={() => markAll.mutate()}>
@@ -57,6 +57,7 @@ export function Notifications() {
                     {n.title}
                   </span>
                   <span className="block text-xs text-muted">{n.message}</span>
+                  {n.branchCity && <span className="block text-[11px] font-semibold">{n.branchCity} branch</span>}
                   <span className="block text-[11px] text-muted">{formatDateTime(n.createdAt)}</span>
                 </button>
               ))

@@ -5,7 +5,7 @@ export type ThemeChoice = 'light' | 'dark' | 'system';
 const listeners = new Set<() => void>();
 const media = () => window.matchMedia('(prefers-color-scheme: dark)');
 
-export const themeChoice = (): ThemeChoice => (localStorage.getItem('superlee-theme') as ThemeChoice | null) ?? 'system';
+export const themeChoice = (): ThemeChoice => (localStorage.getItem('superlee-theme') as ThemeChoice | null) ?? 'light';
 
 export function applyTheme(choice: ThemeChoice) {
   localStorage.setItem('superlee-theme', choice);

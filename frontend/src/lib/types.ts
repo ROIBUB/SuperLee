@@ -102,7 +102,7 @@ export interface Driver {
   shiftsNextWeek: number; openDeliveries: number;
 }
 
-export interface Notification { id: number; type: string; title: string; message: string; link: string; createdAt: string; unread: boolean }
+export interface Notification { id: number; type: string; title: string; message: string; link: string; createdAt: string; unread: boolean; branchCity: string | null }
 export interface Dashboard {
   kpis: { activeEmployees: number | null; lowStockProducts: number | null; openPurchaseOrders: number | null; scheduledDeliveries: number | null };
   inventoryTrend: { date: string; received: number; sold: number }[] | null;

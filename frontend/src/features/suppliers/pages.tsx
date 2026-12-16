@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { BackLink } from '@/components/BackLink';
 import { Badge, Card, CardTitle, ErrorState, Facts, PageHeader, Skeleton } from '@/components/ui/basics';
 import { FormButton } from '@/components/ui/form';
-import { DataTable, SearchInput, Toolbar } from '@/components/ui/table';
+import { ClearFilters, DataTable, ResultCount, SearchInput, Toolbar } from '@/components/ui/table';
 import { api, query } from '@/lib/api';
 import { useAction, useApi } from '@/lib/query';
 import type { Page, Product, Supplier, SupplierDetails } from '@/lib/types';
@@ -42,7 +42,11 @@ export function SuppliersPage() {
             onSubmit={(v) => create.mutateAsync(v)} />
         }
       />
-      <Toolbar><SearchInput label="Search suppliers" value={list.get('search')} onChange={(v) => list.set('search', v)} /></Toolbar>
+      <Toolbar>
+        <SearchInput label="Search suppliers" value={list.get('search')} onChange={(v) => list.set('search', v)} />
+        <ClearFilters active={list.filtered} onClick={list.clear} />
+        <ResultCount total={suppliers.data?.total} />
+      </Toolbar>
       <DataTable rows={suppliers.data?.items} loading={suppliers.isLoading} error={suppliers.error} retry={suppliers.refetch} empty="No suppliers"
         sort={list.sort} onSort={(v) => list.set('sort', v)} page={suppliers.data} onPage={(v) => list.set('page', String(v))}
         onRowClick={(s) => navigate(`/suppliers/${s.id}`)}

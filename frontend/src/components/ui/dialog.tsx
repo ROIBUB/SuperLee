@@ -22,7 +22,7 @@ export function Dialog({ title, description, open, onOpenChange, drawer, childre
         <Base.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
-            'fixed z-50 overflow-y-auto border-line bg-surface p-5 shadow-xl',
+            'pop fixed z-50 overflow-y-auto border-line bg-surface p-5 shadow-xl',
             drawer
               ? 'inset-y-0 right-0 w-full max-w-lg border-l'
               : 'top-1/2 left-1/2 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border',
