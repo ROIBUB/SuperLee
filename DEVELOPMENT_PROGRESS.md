@@ -9,13 +9,13 @@ Working plan for the full-stack modernization. Updated at the end of every phase
 | 3 | Driving licences as an attribute, delivery planning by date and shift | Done |
 | 4 | REST API, OpenAPI, Postman collection | Done |
 | 5 | Spring Security, BCrypt, JWT, role based access, demo accounts | Done |
-| 6 | Frontend infrastructure | Planned |
-| 7 | Design system (Forest & Sand) | Planned |
-| 8 | Application screens | Planned |
-| 9 | Full integration | Planned |
-| 10 | Backend, frontend and end-to-end tests | Planned |
-| 11 | Docker Compose, CI, README | Planned |
-| 12 | Demo reset, publication review, final report | Demo data and reset done and tested; review and report open |
+| 6 | Frontend infrastructure | Done |
+| 7 | Design system (Forest & Sand) | Done |
+| 8 | Application screens | Done |
+| 9 | Full integration | Done |
+| 10 | Backend, frontend and end-to-end tests | Done |
+| 11 | Docker Compose, CI, README | Done; CI not yet run on GitHub |
+| 12 | Demo reset, publication review, final report | Reset, review and report done; dependency and licence audit open |
 
 ## Technical decisions
 
@@ -36,13 +36,11 @@ Working plan for the full-stack modernization. Updated at the end of every phase
 
 ## Status on 2026-12-16
 
-Verified: 96 tests pass, including authentication, authorization, the business flow over HTTP and the demo reset.
-Smoke runs of the packaged application: demo profile (all 7 demo accounts, every GET endpoint), empty `prod`
-installation (first administrator, demo login closed) and start of the `cli` menus.
-API reference: `docs/API.md`, `docs/openapi.json`, Postman collection.
+Verified: 96 backend tests, 21 component tests and 9 browser tests pass; type check and lint are clean;
+`docker compose up` starts healthy and keeps its data across a restart.
+Details and what is not covered: `FINAL_IMPLEMENTATION_REPORT.md`.
 
 ## Next steps
 
-1. Phases 6-9: React frontend and integration.
-2. Phase 10: frontend and end-to-end tests.
-3. Phases 11-12: Docker Compose, CI, README, publication review, final report.
+1. Audit dependencies and third-party licences.
+2. Decisions for the owner before publishing: `docs/PUBLICATION_REVIEW.md`.
