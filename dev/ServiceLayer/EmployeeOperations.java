@@ -73,6 +73,7 @@ public class EmployeeOperations {
 
     public void rename(String username, String fullName) {
         requireActive(username);
+        requireNotDemoLogin(username);
         setFullName(username, fullName);
         activity.log(Module.EMPLOYEES, username, "Changed the name of " + username + " to " + fullName);
     }
@@ -89,6 +90,7 @@ public class EmployeeOperations {
 
     public void extendContract(String username, LocalDate endDate) {
         EmployeeRow employee = requireActive(username);
+        requireNotDemoLogin(username);
         if (!endDate.isAfter(LocalDate.now())) {
             throw BusinessException.rule("A contract can be extended only to a future date");
         }
@@ -98,6 +100,7 @@ public class EmployeeOperations {
 
     public void addRole(Account actor, String username, String role) {
         EmployeeRow employee = requireActive(username);
+        requireNotDemoLogin(username);
         requireGrantable(actor, role);
         if (roles(employee).contains(role)) {
             throw BusinessException.conflict(employee.fullName() + " already has this role");

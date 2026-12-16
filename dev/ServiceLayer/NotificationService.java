@@ -48,7 +48,7 @@ public class NotificationService {
         }
     }
 
-    public record Notification(long id, String type, String title, String message, String link, Instant createdAt, boolean unread) {}
+    public record Notification(long id, String type, String title, String message, String link, Instant createdAt, boolean unread, String branchCity) {}
 
     /** A fact about the data. The amount tells whether a known problem has grown. */
     private record Finding(String type, String subject, int branchId, String title, String message, String link, int amount) {}
@@ -56,14 +56,15 @@ public class NotificationService {
     public List<Notification> findFor(Account user) {
         synchronize();
         return jdbc.sql("""
-                SELECT n.id, n.type, n.title, n.message, n.link, n.created_at, r.username IS NULL AS unread
+                SELECT n.id, n.type, n.title, n.message, n.link, n.created_at, r.username IS NULL AS unread, b.city
                 FROM operations.notifications n
+                LEFT JOIN employees.branches b ON b.branch_id = n.branch_id
                 LEFT JOIN operations.notification_reads r ON r.notification_id = n.id AND r.username = :username
                 WHERE n.resolved_at IS NULL AND (n.type = ANY (:chain) OR (n.type = ANY (:own) AND n.branch_id = :branch))
                 ORDER BY unread DESC, n.created_at DESC, n.id DESC""")
                 .params(params("username", user.username(), "chain", types(user, false), "own", types(user, true), "branch", user.branchId()))
                 .query((rs, i) -> new Notification(rs.getLong("id"), rs.getString("type"), rs.getString("title"), rs.getString("message"),
-                        rs.getString("link"), rs.getTimestamp("created_at").toInstant(), rs.getBoolean("unread"))).list();
+                        rs.getString("link"), rs.getTimestamp("created_at").toInstant(), rs.getBoolean("unread"), rs.getString("city"))).list();
     }
 
     private static String[] types(Account user, boolean perBranch) {

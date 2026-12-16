@@ -20,8 +20,6 @@ import static DataLayer.query.QueryRunner.params;
 /** The numbers of the dashboard. A section the user may not see is null. */
 @Service
 public class DashboardService {
-    private static final int TREND_DAYS = 14;
-
     private final QueryRunner queries;
     private final ProductQueries products;
     private final ShiftQueries shifts;
@@ -47,7 +45,7 @@ public class DashboardService {
     public record Dashboard(Kpis kpis, List<TrendPoint> inventoryTrend, List<StatusCount> deliveryStatus, List<UpcomingShift> upcomingShifts,
                             List<MyShift> myShifts, List<Activity> recentActivity, List<Notification> pendingActions, List<ShortageRow> inventoryAlerts) {}
 
-    public Dashboard load(Account user) {
+    public Dashboard load(Account user, int trendDays) {
         boolean stock = user.may(Permission.PRODUCTS_VIEW);
         boolean deliveries = user.may(Permission.DELIVERIES_MANAGE);
         boolean staff = user.may(Permission.SHIFTS_MANAGE);
@@ -57,7 +55,7 @@ public class DashboardService {
                         stock ? count("SELECT COUNT(*) FROM products WHERE quantity_in_store + quantity_in_warehouse <= min_quantity") : null,
                         user.may(Permission.ORDERS_RECEIVE) ? count("SELECT COUNT(*) FROM supply_orders WHERE order_status = 'Ordered' AND order_type <> 'TEMPLATE'") : null,
                         deliveries ? count("SELECT COUNT(*) FROM deliveries.deliveries WHERE status NOT IN ('completed', 'cancelled')") : null),
-                stock ? inventoryTrend() : null,
+                stock ? inventoryTrend(trendDays) : null,
                 deliveries ? deliveryStatus() : null,
                 staff ? upcomingShifts() : null,
                 shifts.findShiftsOf(user.username(), LocalDate.now(), LocalDate.now().plusDays(14)),
@@ -71,13 +69,13 @@ public class DashboardService {
     }
 
     /** Units that came in and units that were sold, for every day, also days without any. */
-    private List<TrendPoint> inventoryTrend() {
+    private List<TrendPoint> inventoryTrend(int days) {
         return queries.list("""
                 SELECT day::date AS date,
                        (SELECT COALESCE(SUM(l.quantity), 0) FROM supply_orders o JOIN supply_order_lines l USING (order_id)
                         WHERE o.order_status = 'Received' AND o.arrival_date = day::date) AS received,
                        (SELECT COALESCE(SUM(l.quantity), 0) FROM sale_orders o JOIN sale_order_lines l USING (order_id) WHERE o.order_date = day::date) AS sold
-                FROM generate_series(CURRENT_DATE - :days + 1, CURRENT_DATE, interval '1 day') day ORDER BY day""", params("days", TREND_DAYS), TrendPoint.class);
+                FROM generate_series(CURRENT_DATE - :days + 1, CURRENT_DATE, interval '1 day') day ORDER BY day""", params("days", days), TrendPoint.class);
     }
 
     private List<StatusCount> deliveryStatus() {

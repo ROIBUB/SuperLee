@@ -227,3 +227,16 @@ INSERT INTO operations.activity_log (occurred_at, username, branch_id, module, e
     (now() - interval '26 hours', 'noa.levi', NULL, 'SHIFTS', '0', 'Published the schedule of Be''er Sheva for this week'),
     (now() - interval '2 days', 'daniel.katz', 0, 'SUPPLIERS', '4', 'Agreed on a discount with Galilee Distribution for Sparkling Cola 1L'),
     (now() - interval '3 days', 'noa.levi', NULL, 'EMPLOYEES', 'omer.shapiro', 'Extended the contract of Omer Shapiro');
+
+-- Consistency ------------------------------------------------------------------------------------------------------
+
+-- The baseline assigns a few employees to shifts of a branch they do not work in, which the application never allows
+DELETE FROM employees.assigned_employees a USING employees.employees e WHERE e.username = a.username AND e.branch_id <> a.branch_id;
+DELETE FROM deliveries.driver_assignments d USING employees.employees e WHERE e.username = d.driver_name AND e.branch_id <> d.branch_id;
+
+-- Staff of the current week and of next week had offered the shifts they work in. A few of next week had not,
+-- so that the warning for such an assignment can be seen
+INSERT INTO employees.employee_availability (username, branch_id, week_start, shift_id, role)
+SELECT username, branch_id, week_start, shift_id, role FROM employees.assigned_employees
+WHERE week_start = pg_temp.week(0) OR (week_start = pg_temp.week(1) AND abs(hashtext(username || shift_id)) % 23 <> 0)
+ON CONFLICT DO NOTHING;

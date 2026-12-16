@@ -32,6 +32,10 @@ public abstract class ApiTest {
         return with(MockMvcRequestBuilders.post("/api/v1" + path).contentType(MediaType.APPLICATION_JSON).content(json), token);
     }
 
+    protected static MockHttpServletRequestBuilder put(String path, String token, String json) {
+        return with(MockMvcRequestBuilders.put("/api/v1" + path).contentType(MediaType.APPLICATION_JSON).content(json), token);
+    }
+
     private static MockHttpServletRequestBuilder with(MockHttpServletRequestBuilder request, String token) {
         return token == null ? request : request.header("Authorization", "Bearer " + token);
     }

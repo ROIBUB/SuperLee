@@ -19,7 +19,7 @@ public record DemoProperties(@DefaultValue("false") boolean loadData, @DefaultVa
                              @DefaultValue List<DemoAccount> accounts) {
     public record DemoAccount(String key, String label, String description, String username) {}
 
-    /** Accounts a visitor can choose. They must keep working, so nobody can dismiss them. */
+    /** Accounts a visitor can choose. They must keep working, so their name, roles and contract cannot be changed and they cannot be dismissed. */
     public boolean isLoginAccount(String username) {
         return loginEnabled && accounts.stream().anyMatch(account -> account.username().equals(username));
     }
