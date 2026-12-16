@@ -9,8 +9,6 @@ import java.util.stream.Collectors;
 import java.util.HashMap;
 import java.util.Map;
 import java.time.LocalDate;
-import java.time.DayOfWeek;
-import java.time.temporal.TemporalAdjusters;
 
 import DomainLayer.*;
 
@@ -32,9 +30,7 @@ public class BranchRepository {
      * @param history List to store historical shifts
      */
     private void splitShiftsByWeek(List<Shift> allShifts, List<Shift> currentWeek, List<Shift> nextWeek, List<Shift> history) {
-        LocalDate now = LocalDate.now();
-        // Find the most recent Sunday (or today if it's Sunday)
-        LocalDate currentWeekStart = now.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
+        LocalDate currentWeekStart = Shift.currentWeekStart();
         LocalDate nextWeekStart = currentWeekStart.plusWeeks(1);
 
         for (Shift shift : allShifts) {
@@ -169,19 +165,6 @@ public class BranchRepository {
                 List<Shift> shifts = shiftRepository.getShiftsForBranch(b.getBranchID(), branchMap);
                 branchIdToShifts.put(b.getBranchID(), shifts);
                 allShifts.addAll(shifts);
-            }
-
-            // --- Batch load all assigned employees for all shifts ---
-            try (java.sql.Connection conn = DataLayer.DatabaseConnector.getConnection()) {
-                Map<Integer, List<Shift.AssignedEmployee>> assignedEmployeesMap =
-                    shiftRepository.getShiftDAO().loadAllAssignedEmployees(conn, allShifts);
-                for (Shift shift : allShifts) {
-                    List<Shift.AssignedEmployee> assignedEmployees =
-                        assignedEmployeesMap.get(shift.getShiftID());
-                    if (assignedEmployees != null) {
-                        shift.setEmployyes(assignedEmployees);
-                    }
-                }
             }
 
             // --- Batch load all availability for all shifts ---

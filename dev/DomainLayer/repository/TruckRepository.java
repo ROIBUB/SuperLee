@@ -20,13 +20,11 @@ public class TruckRepository {
     private final TruckDAO truckDAO;
     private final TruckScheduleDAO truckScheduleDAO;
     private final ArrayList<Truck> trucks;
-    private final ArrayList<TruckSchedule> schedules;
 
     public TruckRepository() {
         this.truckDAO = new JdbcTruckDAO();
         this.truckScheduleDAO = new JdbcTruckScheduleDAO();
         this.trucks = new ArrayList<>();
-        this.schedules = new ArrayList<>();
     }
 
     public Truck getTruckByLicensePlate(String licensePlate) throws SQLException {
@@ -68,46 +66,26 @@ public class TruckRepository {
     }
 
     public void addSchedule(TruckScheduleDTO scheduleDTO) {
-        TruckSchedule truckSchedule = TruckSchedule.fromDTO(scheduleDTO);
-        truckScheduleDAO.save(truckSchedule);
-        schedules.add(truckSchedule);
+        truckScheduleDAO.save(TruckSchedule.fromDTO(scheduleDTO));
     }
 
     public TruckSchedule getSchedule(String licensePlate, int shiftNumber) {
-        for (TruckSchedule s : schedules) {
-            if (s.getLicensePlate().equals(licensePlate) && s.getShiftNumber() == shiftNumber) {
-                return s;
-            }
-        }
-        TruckSchedule fetched = truckScheduleDAO.find(licensePlate, shiftNumber);
-        if (fetched != null) schedules.add(fetched);
-        return fetched;
+        return truckScheduleDAO.find(licensePlate, shiftNumber);
     }
 
     public void updateSchedule(TruckSchedule schedule) {
         truckScheduleDAO.update(schedule);
-        for (int i = 0; i < schedules.size(); i++) {
-            TruckSchedule s = schedules.get(i);
-            if (s.getLicensePlate().equals(schedule.getLicensePlate()) && s.getShiftNumber() == schedule.getShiftNumber()) {
-                schedules.set(i, schedule);
-                break;
-            }
-        }
     }
 
     public void deleteSchedule(String licensePlate, int shiftNumber) {
         truckScheduleDAO.delete(licensePlate, shiftNumber);
-        schedules.removeIf(s -> s.getLicensePlate().equals(licensePlate) && s.getShiftNumber() == shiftNumber);
     }
 
     public void clearSchedules() {
-        schedules.clear();
-        this.truckScheduleDAO.clearAllSchedules();
+        truckScheduleDAO.clearAllSchedules();
     }
 
     public List<TruckSchedule> getAllSchedules() {
-        return new ArrayList<>(schedules);
+        return truckScheduleDAO.findAll();
     }
-
-
 }

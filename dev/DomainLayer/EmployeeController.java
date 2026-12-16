@@ -175,7 +175,8 @@ public class EmployeeController {
             try {
                 EmployeeAvailabilityDAO dao = new EmployeeAvailabilityDAO();
                 int branchId = emp.getBranch().getBranchID();
-                LocalDate weekStart = java.time.LocalDate.now().with(java.time.DayOfWeek.SUNDAY);
+                // Availability is always given for next week's shifts
+                LocalDate weekStart = Shift.currentWeekStart().plusWeeks(1);
                 var records = dao.getAvailabilityForEmployee(userName, branchId, weekStart);
                 ShiftOrginizer org = emp.getBranch().getShiftOrganizer();
                 for (var rec : records) {

@@ -1,10 +1,12 @@
 package DomainLayer;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import DTO.ShiftDTO;
 import DataLayer.ShiftDAO;
 import java.sql.SQLException;
 import DataLayer.EmployeeAvailabilityDAO;
@@ -33,69 +35,40 @@ public class ShiftController {
         this.branchController = BranchController.getInstance(branchRepository);
         this.employeeController = EmployeeController.getInstance(branchRepository);
         this.shiftRepository = new ShiftRepository();
-        initNextWeeksArray();
+        initWeeks();
     }
 
     /**
-     * Initializes the next week shifts for all branches
-     * Now uses Branch's ShiftOrganizer directly instead of maintaining separate list
+     * Makes sure every branch has shifts for the current week and the next one,
+     * however long ago the system was last used.
      */
-    private void initNextWeeksArray() {
+    private void initWeeks() {
+        LocalDate weekStart = Shift.currentWeekStart();
         for (Branch branch : branchController.getAllBranches()) {
-            Shift[] current = getCurrentWeek(branch.getBranchID());
-            if (current == null || current[0] == null) {
-                current = firstInit(branch.getBranchID());
-            }
-            Shift[] next = new Shift[14];
-            LocalDate nextWeekStart = current[0].getDate().plusDays(7).with(DayOfWeek.SUNDAY);
-            for (int j = 0; j < 14; j++) {
-                if (current[j] != null) {
-                    LocalDate date = current[j].getDate().plusDays(7);
-                    Shift.shiftType shiftType = current[j].getShiftType();
-                    String start = current[j].getStart().toString();
-                    String end = current[j].getEnd().toString();
-                    next[j] = new Shift(
-                            date,
-                            shiftType,
-                            branch,
-                            false,
-                            current[j].getShiftID(),
-                            start,
-                            end,
-                            nextWeekStart
-                    );
-                } else {
-                    next[j] = null;
-                }
-            }
-            branch.getShiftOrganizer().setCurrentWeek(current);
-            branch.getShiftOrganizer().setNewShifts(next);
+            createMissingShifts(branch, weekStart);
+            createMissingShifts(branch, weekStart.plusWeeks(1));
         }
     }
 
     /**
-     * Creates initial shifts for a new branch
-     * Now adds shifts directly to branch's history
+     * Saves empty shifts for the given week. Shifts that already exist are not changed.
      */
-    private Shift[] firstInit(int branchID){
-        Shift[] currentWeek = new Shift[14];
-        LocalDate weekStart = LocalDate.now().with(DayOfWeek.SUNDAY);
-        Branch branch = branchController.findBranchById(branchID);
-        if (branch == null) {
-            throw new RuntimeException("Branch not found");
+    private void createMissingShifts(Branch branch, LocalDate weekStart) {
+        Set<Integer> existing = new HashSet<>();
+        try {
+            for (ShiftDTO dto : shiftRepository.getShiftDAO().getShiftsForBranchAndWeek(branch.getBranchID(), weekStart)) {
+                existing.add(dto.shiftId());
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load shifts from DB", e);
         }
-        for (int i = 0; i<14; i++){
-            Shift.shiftType _shiftType = (i % 2 == 0) ? Shift.shiftType.morning : Shift.shiftType.evening;
-            String start = (_shiftType == Shift.shiftType.morning) ? "08:00" : "15:00";
-            String end = (_shiftType == Shift.shiftType.morning) ? "15:00" : "20:00";
-            LocalDate date = weekStart.plusDays(i / 2);
-            Shift shift = new Shift(date,_shiftType, branch, false, i, start, end, weekStart);
-            shift.setCurrentWeek(true);
-            currentWeek[i] = shift;
-            branch.getCurrentWeekShifts()[i] = shift;
-            branch.addToShiftHistory(shift);
+        for (int i = 0; i < 14; i++) {
+            if (existing.contains(i)) continue;
+            Shift.shiftType shiftType = (i % 2 == 0) ? Shift.shiftType.morning : Shift.shiftType.evening;
+            String start = (shiftType == Shift.shiftType.morning) ? "08:00" : "15:00";
+            String end = (shiftType == Shift.shiftType.morning) ? "15:00" : "20:00";
+            shiftRepository.addShift(new Shift(weekStart.plusDays(i / 2), shiftType, branch, false, i, start, end, weekStart));
         }
-        return currentWeek;
     }
 
     public static ShiftController getInstance(){
@@ -271,13 +244,11 @@ public class ShiftController {
             throw new RuntimeException("Branch not found");
         }
 
-        LocalDate today = LocalDate.now();
-        LocalDate weekStart = today.with(java.time.DayOfWeek.SUNDAY);
-
         Shift shift = branch.getShiftOrganizer().getNewShifts()[shiftNum];
         if (shift == null) {
             throw new RuntimeException("Shift not found");
         }
+        LocalDate weekStart = shift.getWeekStart();
         int currentAmount = shift.getRequirements().getOrDefault(role, 0);
         if (newAmount < currentAmount) {
             if (role.equals("StoreKeeper")) {
@@ -431,9 +402,7 @@ public class ShiftController {
         }
         // שלוף את המשמרות של שבוע הבא
         Shift[] nextWeek = branch.getNextWeekShifts();
-        Shift[] newNextWeek = new Shift[14];
         LocalDate nextSunday = nextWeek[0].getWeekStart();
-        LocalDate nextNextSunday = nextSunday.plusWeeks(1);
         for (int i = 0; i < 14; i++) {
             // העבר את המשמרת של שבוע הבא לשבוע נוכחי
             Shift shift = nextWeek[i];
@@ -443,21 +412,8 @@ public class ShiftController {
                 shiftRepository.updateShift(shift);
                 branch.getCurrentWeekShifts()[i] = shift;
             }
-
-            LocalDate date = nextNextSunday.plusDays(i / 2);
-            Shift.shiftType shiftType = (i % 2 == 0) ? Shift.shiftType.morning : Shift.shiftType.evening;
-            String start = (shiftType == Shift.shiftType.morning) ? "08:00" : "15:00";
-            String end = (shiftType == Shift.shiftType.morning) ? "15:00" : "20:00";
-            Shift newShift = new Shift(date, shiftType, branch, false, i, start, end, nextNextSunday);
-            newShift.setNextWeek(true);
-            shiftRepository.addShift(newShift);
-            newNextWeek[i] = newShift;
-            branch.getNextWeekShifts()[i] = newShift;
-            TruckManager.getInstance().clearTruckSchedulesForNewWeek();
         }
-
-        branch.getShiftOrganizer().setCurrentWeek(branch.getCurrentWeekShifts());
-        branch.getShiftOrganizer().setNewShifts(branch.getNextWeekShifts());
+        createMissingShifts(branch, nextSunday.plusWeeks(1));
     }
 
     public String showNextWeek(String name){
@@ -612,26 +568,8 @@ public class ShiftController {
         branchController.addBranch(newBranch);
 
         // צור משמרות ריקות לשבוע הנוכחי ולשבוע הבא והוסף ל-DB
-        LocalDate sunday = LocalDate.now().with(DayOfWeek.SUNDAY);
-        LocalDate nextSunday = sunday.plusDays(7);
-        for (int i = 0; i < 14; i++) {
-            // שבוע נוכחי
-            LocalDate date = sunday.plusDays(i / 2);
-            Shift.shiftType shiftType = (i % 2 == 0) ? Shift.shiftType.morning : Shift.shiftType.evening;
-            String start = (shiftType == Shift.shiftType.morning) ? "08:00" : "15:00";
-            String end = (shiftType == Shift.shiftType.morning) ? "15:00" : "20:00";
-            Shift shift = new Shift(date, shiftType, newBranch, false, i, start, end, sunday);
-            shift.setCurrentWeek(true);
-            shiftRepository.addShift(shift);
-            newBranch.getCurrentWeekShifts()[i] = shift;
-
-            // שבוע הבא
-            LocalDate nextDate = nextSunday.plusDays(i / 2);
-            Shift nextShift = new Shift(nextDate, shiftType, newBranch, false, i, start, end, nextSunday);
-            nextShift.setNextWeek(true);
-            shiftRepository.addShift(nextShift);
-            newBranch.getNextWeekShifts()[i] = nextShift;
-        }
+        createMissingShifts(newBranch, Shift.currentWeekStart());
+        createMissingShifts(newBranch, Shift.currentWeekStart().plusWeeks(1));
     }
 
     public Shift getShift(int branchID, int shiftNum) {

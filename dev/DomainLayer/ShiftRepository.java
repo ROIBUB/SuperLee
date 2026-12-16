@@ -77,16 +77,9 @@ public class ShiftRepository {
                     shifts.add(shift);
                 }
             }
-            // Load all assigned employees in one batch
             try (Connection conn = DataLayer.DatabaseConnector.getConnection()) {
-                Map<Integer, List<Shift.AssignedEmployee>> assignedEmployeesMap =
-                        shiftDAO.loadAllAssignedEmployees(conn, shifts);
                 for (Shift shift : shifts) {
-                    List<Shift.AssignedEmployee> assignedEmployees =
-                            assignedEmployeesMap.get(shift.getShiftID());
-                    if (assignedEmployees != null) {
-                        shift.setEmployyes(assignedEmployees);
-                    }
+                    shiftDAO.loadAssignedEmployees(conn, shift);
                 }
             }
             return shifts;

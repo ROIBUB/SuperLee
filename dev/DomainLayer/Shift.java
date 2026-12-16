@@ -1,5 +1,7 @@
 package DomainLayer;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.time.LocalTime;
 import java.util.HashMap;
@@ -353,6 +355,11 @@ public class Shift {
         }
         return drivers;
     }
+    /** The Sunday that starts the current work week. */
+    public static LocalDate currentWeekStart() {
+        return LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
+    }
+
     public LocalDate getWeekStart() {
         return weekStart;
     }
